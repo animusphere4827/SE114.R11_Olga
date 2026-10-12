@@ -1,15 +1,40 @@
+# Gradle
+.gradle/
+build/
+**/build/
+.kotlin/
+
+# Cấu hình máy cá nhân (chứa đường dẫn SDK, URL API, key)
+local.properties
+
+# Android Studio / IntelliJ (giữ lại các file .idea dùng chung đã được track)
 *.iml
-.gradle
-/local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Keystore ký app
+*.jks
+*.keystore
+keystore.properties
+
+# Firebase config (chứa API key của project)
+google-services.json
+
+# Log, file tạm
+*.log
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+Thumbs.db
+
+# Back-end (nếu để chung repo)
+node_modules/
+.env
+.env.*
+!.env.example

@@ -1,0 +1,11 @@
+# Sao chép file này thành local.properties và điền giá trị của máy bạn.
+# local.properties KHÔNG được commit lên Git.
+
+# Đường dẫn Android SDK (Android Studio tự điền)
+sdk.dir=C\:\\Users\\<ten_ban>\\AppData\\Local\\Android\\Sdk
+
+# URL back-end cho bản debug (10.0.2.2 = localhost của máy tính khi chạy emulator)
+API_BASE_URL_DEBUG=http://10.0.2.2:3000/
+
+# URL back-end cho bản release (bắt buộc HTTPS)
+API_BASE_URL_RELEASE=https://<ten-app>.azurewebsites.net/
