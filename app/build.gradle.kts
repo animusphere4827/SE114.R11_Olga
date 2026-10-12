@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Đọc cấu hình riêng từ local.properties (không commit), fallback sang biến môi trường (CI)
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun configValue(key: String, default: String): String =
+    localProps.getProperty(key) ?: System.getenv(key) ?: default
 
 android {
     namespace = "com.example.ophelia_phamrsolone"
@@ -20,11 +31,23 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"${configValue("API_BASE_URL_DEBUG", "http://10.0.2.2:3000/")}\""
+            )
+        }
         release {
             // Bật R8: thu nhỏ APK và làm rối mã ở bản release
             optimization {
                 enable = true
             }
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"${configValue("API_BASE_URL_RELEASE", "https://example.invalid/")}\""
+            )
         }
     }
     compileOptions {
@@ -33,6 +56,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
