@@ -1,0 +1,9 @@
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import type { DecodedIdToken } from 'firebase-admin/auth';
+import type { AuthedRequest } from './firebase-auth.guard';
+
+/** Lấy token Firebase đã giải mã của người gọi API. */
+export const CurrentUser = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): DecodedIdToken =>
+    ctx.switchToHttp().getRequest<AuthedRequest>().user,
+);
