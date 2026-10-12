@@ -21,8 +21,9 @@ android {
 
     buildTypes {
         release {
+            // Bật R8: thu nhỏ APK và làm rối mã ở bản release
             optimization {
-                enable = false
+                enable = true
             }
         }
     }

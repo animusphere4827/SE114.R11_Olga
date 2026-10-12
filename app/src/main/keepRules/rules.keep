@@ -4,6 +4,13 @@
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
 
+# Giữ lại số dòng trong stack trace (Crashlytics đọc được), ẩn tên file gốc
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# Khi thêm Retrofit/Gson: giữ các class DTO ánh xạ JSON, ví dụ
+#-keep class com.example.ophelia_phamrsolone.data.remote.dto.** { *; }
+
 # If your project uses WebView with JS, uncomment the following
 # and specify the fully qualified class name to the JavaScript interface
 # class:
