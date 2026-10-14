@@ -1,5 +1,6 @@
 import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { RatingsService } from '../ratings/ratings.service';
 import { FoodItemsService } from './fooditems.service';
 import { Public } from '../auth/public.decorator';
 
@@ -7,7 +8,10 @@ import { Public } from '../auth/public.decorator';
 @ApiBearerAuth()
 @Controller('fooditems')
 export class FoodItemsController {
-    constructor(private readonly foods: FoodItemsService) { }
+    constructor(
+        private readonly foods: FoodItemsService,
+        private readonly ratings: RatingsService,
+    ) { }
 
     @Get()
     list(@Query() q: Record<string, string>) {
@@ -37,5 +41,15 @@ export class FoodItemsController {
     @Get(':id')
     getOne(@Param('id', ParseIntPipe) id: number) {
         return this.foods.getById(id);
+    }
+
+    @Get(':id/ratings')
+    ratingsOfFood(@Param('id', ParseIntPipe) id: number) {
+        return this.ratings.forFoodItem(id);
+    }
+
+    @Get(':id/ratings/summary')
+    ratingSummary(@Param('id', ParseIntPipe) id: number) {
+        return this.ratings.summaryForFoodItem(id);
     }
 }
