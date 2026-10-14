@@ -39,3 +39,39 @@ export function toFoodItemResponse(r: FoodRow) {
         cldnrUrl: r.image_url,
     };
 }
+
+// Điểm đánh giá của món = trung bình sao của các đơn có chứa món đó
+export const NEARBY_COLS = Prisma.sql`
+  f.food_item_id, f.name, f.image_url, f.sold_amount, r.name AS restaurant_name,
+  COALESCE(rt.avg_rating, 0) AS avg_rating, COALESCE(rt.cnt, 0) AS rating_count`;
+
+export const NEARBY_FROM = Prisma.sql`
+  FROM food_items f
+  JOIN restaurants r ON r.restaurant_id = f.restaurant_id
+  LEFT JOIN LATERAL (
+    SELECT AVG(ra.star) AS avg_rating, COUNT(*) AS cnt
+    FROM ratings ra
+    JOIN shipping_info_details d ON d.shipping_info_id = ra.shipping_info_id
+    WHERE d.food_item_id = f.food_item_id
+  ) rt ON TRUE
+  WHERE f.available = TRUE`;
+
+export type NearbyRow = {
+    food_item_id: bigint; name: string; image_url: string | null; sold_amount: number;
+    restaurant_name: string; avg_rating: unknown; rating_count: unknown; distance_km?: unknown;
+};
+
+// Đúng tên trường FoodItemNearByResponse trong ApiService.kt
+export function toNearby(r: NearbyRow) {
+    const km = r.distance_km == null ? 0 : Math.round(Number(r.distance_km) * 10) / 10;
+    return {
+        foodId: toNum(r.food_item_id),
+        name: r.name,
+        rating: { avgRating: Math.round(toNum(r.avg_rating) * 10) / 10, number: toNum(r.rating_count) },
+        distanceInKm: km,
+        distanceInTime: km ? Math.ceil((km / 25) * 60) + 10 : 0, // phút: chạy 25 km/h + 10 phút chuẩn bị
+        imgUrl: r.image_url,
+        soldAmount: toNum(r.sold_amount),
+        restaurantName: r.restaurant_name,
+    };
+}
