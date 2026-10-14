@@ -11,6 +11,7 @@ import { UsersModule } from './users/users.module';
 import { FoodItemsModule } from './fooditems/fooditems.module';
 import { CartModule } from './cart/cart.module';
 import { ShippingInfoModule } from './shippinginfo/shippinginfo.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { ShippingInfoModule } from './shippinginfo/shippinginfo.module';
     FoodItemsModule,
     CartModule,
     ShippingInfoModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
   providers: [
