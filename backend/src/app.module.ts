@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { FoodItemsModule } from './fooditems/fooditems.module';
 import { CartModule } from './cart/cart.module';
+import { ShippingInfoModule } from './shippinginfo/shippinginfo.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { CartModule } from './cart/cart.module';
     UsersModule,
     FoodItemsModule,
     CartModule,
+    ShippingInfoModule,
   ],
   controllers: [HealthController],
   providers: [
