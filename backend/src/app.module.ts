@@ -9,6 +9,7 @@ import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { FoodItemsModule } from './fooditems/fooditems.module';
+import { CartModule } from './cart/cart.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { FoodItemsModule } from './fooditems/fooditems.module';
     FirebaseModule,
     UsersModule,
     FoodItemsModule,
+    CartModule,
   ],
   controllers: [HealthController],
   providers: [
