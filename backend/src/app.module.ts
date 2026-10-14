@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { FirebaseAuthGuard } from './auth/firebase-auth.guard';
+import { RolesGuard } from './auth/roles.guard';
 import { validateEnv } from './config/env';
 import { FirebaseModule } from './firebase/firebase.module';
 import { HealthController } from './health/health.controller';
@@ -18,6 +19,10 @@ import { FoodItemsModule } from './fooditems/fooditems.module';
     FoodItemsModule,
   ],
   controllers: [HealthController],
-  providers: [{ provide: APP_GUARD, useClass: FirebaseAuthGuard }],
+  providers: [
+    // Thứ tự quan trọng: xác thực token trước, rồi mới kiểm tra role
+    { provide: APP_GUARD, useClass: FirebaseAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
 export class AppModule { }
