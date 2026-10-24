@@ -745,7 +745,7 @@ private fun DetailFoodScreen(
 }
 
 // ---------------------------------------------------------
-// MÀN HÌNH MỚI: XÁC NHẬN ĐƠN HÀNG (CONFIRM ORDER SCREEN)
+// COMPONENT 4: MÀN HÌNH GIỎ HÀNG & XÁC NHẬN ĐƠN HÀNG ZALOPAY
 // ---------------------------------------------------------
 
 @Composable
