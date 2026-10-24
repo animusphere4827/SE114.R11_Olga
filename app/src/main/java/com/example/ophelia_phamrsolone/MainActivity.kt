@@ -1393,7 +1393,7 @@ private fun WhatTheFoodDeliveryBar(onClick: () -> Unit) {
 }
 
 // ---------------------------------------------------------
-// HERO PROMO BANNER
+// COMPONENT 1: BANNER KHUYẾN MÃI SIÊU DEAL & DANH MỤC MÓN ĂN
 // ---------------------------------------------------------
 
 @Composable
