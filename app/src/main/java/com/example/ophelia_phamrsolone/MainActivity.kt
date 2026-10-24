@@ -462,7 +462,7 @@ private fun WhatTheFoodHomeScreen(
 }
 
 // ---------------------------------------------------------
-// MÀN HÌNH MỚI: CHI TIẾT MÓN ĂN (DETAIL FOOD SCREEN)
+// COMPONENT 3: MÀN HÌNH CHI TIẾT MÓN ĂN & LỰA CHỌN TOPPING
 // ---------------------------------------------------------
 
 @Composable
