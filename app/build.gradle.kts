@@ -16,14 +16,12 @@ fun configValue(key: String, default: String): String =
 
 android {
     namespace = "com.example.ophelia_phamrsolone"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.ophelia_phamrsolone"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
