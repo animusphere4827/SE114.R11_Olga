@@ -1663,7 +1663,7 @@ private fun WhatTheFoodVoucherStrip(onClaim: (String) -> Unit) {
 }
 
 // ---------------------------------------------------------
-// FLASH SALE VỚI ĐỒNG HỒ ĐẾM NGƯỢC
+// COMPONENT 2: FLASH SALE ĐẾM NGƯỢC & DANH SÁCH QUÁN ĂN GỢI Ý
 // ---------------------------------------------------------
 
 @Composable
