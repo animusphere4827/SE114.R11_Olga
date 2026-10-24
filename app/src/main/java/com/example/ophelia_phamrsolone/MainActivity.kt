@@ -978,7 +978,7 @@ private fun ConfirmOrderScreen(
 }
 
 // ---------------------------------------------------------
-// MÀN HÌNH MỚI: CHI TIẾT ĐƠN HÀNG (DETAIL ORDER SCREEN)
+// COMPONENT 5: MÀN HÌNH QUẢN LÝ ĐƠN HÀNG, TÀI XẾ, THÔNG BÁO & PROFILE
 // ---------------------------------------------------------
 
 @Composable
