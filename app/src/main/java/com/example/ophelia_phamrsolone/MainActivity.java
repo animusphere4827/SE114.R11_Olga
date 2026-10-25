@@ -1,0 +1,599 @@
+package com.example.ophelia_phamrsolone;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+import androidx.appcompat.app.AppCompatActivity;
+import com.bumptech.glide.Glide;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import java.text.NumberFormat;
+import java.util.*;
+
+/**
+ * Foodora - Food Delivery Android Application.
+ * Full ShopeeFood Blue design architecture, XML layouts, and real HD food photos.
+ */
+public final class MainActivity extends AppCompatActivity {
+    private static final int BLUE = Color.rgb(8, 94, 204);
+    private ViewGroup content;
+    private BottomNavigationView nav;
+    private boolean signedIn;
+    private Screen screen = Screen.AUTH;
+    private Food selected;
+    private Order order;
+    private int detailQuantity = 1;
+    private String address = "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM";
+    private final List<Line> cart = new ArrayList<>();
+
+    // Rich Foodora Menu with Real Local Photos & Cloud Fallback
+    private final List<Food> foods = Arrays.asList(
+        new Food("🍛", "Cơm Tấm Phúc Lộc Thọ - Quang Trung", "Cơm sườn bì chả đặc biệt + canh rong biển", 48000, "4.9", R.drawable.food_com_tam,
+            "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop"),
+        new Food("🧋", "Phúc Long Coffee & Tea - Gò Vấp", "Trà sữa Phúc Long size L (Đậm vị trà truyền thống)", 45000, "4.8", R.drawable.food_tra_sua,
+            "https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=600&auto=format&fit=crop"),
+        new Food("🍜", "Bún Bò Huế O Phượng - Nguyễn Oanh", "Tô đặc biệt nạm gân bò viên + chả cua thơm lừng", 52000, "4.9", R.drawable.food_bun_bo,
+            "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=600&auto=format&fit=crop"),
+        new Food("🍲", "Phở Bò Gia Truyền Hà Nội - Phan Văn Trị", "Phở tái nạm gầu giòn thơm lừng nước dùng hầm 12h", 55000, "4.9", R.drawable.food_pho_bo,
+            "https://images.unsplash.com/photo-1576577445504-6af96477db52?w=600&auto=format&fit=crop"),
+        new Food("🍔", "Burger Station - Phan Văn Trị", "Combo Burger bò phô mai đôi + Khoai lắc phô mai", 59000, "4.7", R.drawable.food_burger,
+            "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&auto=format&fit=crop"),
+        new Food("🍗", "Gà Rán Popeyes - Nguyễn Văn Bảo", "Combo 2 miếng gà giòn sốt cay Cajun + Khoai tây nghiền", 69000, "4.8", R.drawable.food_ga_ran,
+            "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=600&auto=format&fit=crop"),
+        new Food("🍳", "Bánh Mì Chảo Cô Lệ - Gò Vấp", "Chảo đặc biệt pate Cột Đèn + xíu mại + phô mai trứng", 39000, "4.8", R.drawable.food_com_tam,
+            "https://images.unsplash.com/photo-1621852004158-f3bc188ace2d?w=600&auto=format&fit=crop"),
+        new Food("🍕", "Pizza Hut - Quang Trung", "Pizza hải sản sốt Pesto phô mai Mozzarella viền xúc xích", 99000, "4.7", R.drawable.food_pizza,
+            "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop"),
+        new Food("🍱", "Sushi Mộc - Ẩm Thực Nhật Bản", "Combo Nigiri cá hồi nướng bơ tỏi tươi ngon 8 miếng", 89000, "4.9", R.drawable.food_sushi,
+            "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=600&auto=format&fit=crop"),
+        new Food("☕", "Highlands Coffee - Gò Vấp", "Phin sữa đá truyền thống size L đậm đà hương vị Việt", 35000, "4.8", R.drawable.food_tra_sua,
+            "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop"),
+        new Food("🍨", "Trái Cây Tô & Kem Bơ Sáp Đà Lạt", "Kem bơ sáp dẻo quánh đặc biệt kèm dừa nạo giòn ngọt", 32000, "4.8", R.drawable.food_sushi,
+            "https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=600&auto=format&fit=crop"),
+        new Food("🥤", "Rau Má Mix - Thống Nhất Gò Vấp", "Rau má tươi đậu xanh sữa dừa sương sáo mát lạnh", 24000, "4.9", R.drawable.food_tra_sua,
+            "https://images.unsplash.com/photo-1556881286-fc6915169721?w=600&auto=format&fit=crop")
+    );
+
+    private enum Screen {
+        AUTH, HOME, SEARCH, FOOD, CART, CONFIRM, ORDERS, ORDER, MAP, NOTIFICATIONS, PROFILE, PROFILE_DETAIL, RATING
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        content = findViewById(R.id.content_container);
+        nav = findViewById(R.id.bottom_navigation);
+
+        nav.setOnItemSelectedListener(item -> {
+            if (!signedIn) return false;
+            int id = item.getItemId();
+            if (id == R.id.navigation_home) show(Screen.HOME);
+            else if (id == R.id.navigation_orders) show(Screen.ORDERS);
+            else if (id == R.id.navigation_cart) show(Screen.CART);
+            else if (id == R.id.navigation_notifications) show(Screen.NOTIFICATIONS);
+            else show(Screen.PROFILE);
+            return true;
+        });
+
+        show(Screen.AUTH);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (screen == Screen.AUTH || screen == Screen.HOME) {
+            super.onBackPressed();
+        } else {
+            show(screen == Screen.CONFIRM ? Screen.CART : Screen.HOME);
+        }
+    }
+
+    private void show(Screen next) {
+        screen = next;
+        content.removeAllViews();
+        nav.setVisibility(next == Screen.AUTH ? View.GONE : View.VISIBLE);
+        switch (next) {
+            case AUTH: auth(); break;
+            case HOME: home(); break;
+            case SEARCH: search(""); break;
+            case FOOD: food(); break;
+            case CART: cart(); break;
+            case CONFIRM: confirm(); break;
+            case ORDERS: orders(); break;
+            case ORDER: order(); break;
+            case MAP: map(); break;
+            case NOTIFICATIONS: notifications(); break;
+            case PROFILE: profile(); break;
+            case PROFILE_DETAIL: profileDetail(); break;
+            case RATING: rating(); break;
+        }
+    }
+
+    private void put(View v) {
+        content.addView(v);
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    }
+
+    private String cash(int n) {
+        return "₫ " + NumberFormat.getNumberInstance(new Locale("vi", "VN")).format(n);
+    }
+
+    private int subtotal() {
+        int n = 0;
+        for (Line l : cart) n += l.food.price * l.quantity;
+        return n;
+    }
+
+    private int count() {
+        int n = 0;
+        for (Line l : cart) n += l.quantity;
+        return n;
+    }
+
+    private void auth() {
+        View v = getLayoutInflater().inflate(R.layout.screen_auth, content, false);
+        EditText phone = v.findViewById(R.id.et_auth_phone);
+        Button btnLogin = v.findViewById(R.id.btn_auth_login);
+        TextView tvOtp = v.findViewById(R.id.tv_auth_otp);
+
+        btnLogin.setOnClickListener(x -> {
+            if (phone.getText().toString().trim().length() < 9) {
+                toast("Vui lòng nhập số điện thoại hợp lệ");
+            } else {
+                signedIn = true;
+                nav.setSelectedItemId(R.id.navigation_home);
+                show(Screen.HOME);
+            }
+        });
+        tvOtp.setOnClickListener(x -> toast("Mã xác thực OTP gửi về SMS: 123456"));
+        put(v);
+    }
+
+    private void home() {
+        View v = getLayoutInflater().inflate(R.layout.screen_home, content, false);
+        TextView tvAddress = v.findViewById(R.id.tv_home_address);
+        EditText etSearch = v.findViewById(R.id.et_home_search);
+        View btnSearch = v.findViewById(R.id.btn_home_search);
+        View btnCartBadge = v.findViewById(R.id.btn_home_cart_badge);
+        LinearLayout foodContainer = v.findViewById(R.id.ll_home_food_container);
+
+        tvAddress.setText(address + " ▼");
+        tvAddress.setOnClickListener(x -> show(Screen.MAP));
+
+        if (btnCartBadge != null) {
+            btnCartBadge.setOnClickListener(x -> {
+                nav.setSelectedItemId(R.id.navigation_cart);
+                show(Screen.CART);
+            });
+        }
+
+        btnSearch.setOnClickListener(x -> search(etSearch.getText().toString()));
+
+        v.findViewById(R.id.cat_rice).setOnClickListener(x -> search("Cơm"));
+        v.findViewById(R.id.cat_drink).setOnClickListener(x -> search("Trà"));
+        v.findViewById(R.id.cat_fastfood).setOnClickListener(x -> search("Burger"));
+        v.findViewById(R.id.cat_noodle).setOnClickListener(x -> search("Bún"));
+        v.findViewById(R.id.cat_snack).setOnClickListener(x -> search("Gà"));
+        v.findViewById(R.id.cat_coffee).setOnClickListener(x -> search("Cà phê"));
+        v.findViewById(R.id.cat_dessert).setOnClickListener(x -> search("Kem"));
+        v.findViewById(R.id.cat_deal).setOnClickListener(x -> search(""));
+
+        // Tab filters
+        v.findViewById(R.id.tab_near).setOnClickListener(x -> home());
+        v.findViewById(R.id.tab_bestseller).setOnClickListener(x -> {
+            toast("Đang lọc món bán chạy nhất Foodora 🔥");
+            search("Phúc");
+        });
+        v.findViewById(R.id.tab_rating).setOnClickListener(x -> {
+            toast("Đang lọc quán đánh giá cao 4.8+ ★");
+            search("");
+        });
+        v.findViewById(R.id.tab_freeship).setOnClickListener(x -> {
+            toast("Đang lọc các quán Freeship Xtra 0Đ 🛵");
+            search("");
+        });
+
+        foodContainer.removeAllViews();
+        for (Food f : foods) {
+            foodContainer.addView(createFoodCard(f, foodContainer));
+        }
+        put(v);
+    }
+
+    private View createFoodCard(Food f, ViewGroup parent) {
+        View card = getLayoutInflater().inflate(R.layout.item_food_card, parent, false);
+        ImageView ivThumb = card.findViewById(R.id.iv_food_thumb);
+        TextView tvTitle = card.findViewById(R.id.tv_food_title);
+        TextView tvSubtitle = card.findViewById(R.id.tv_food_subtitle);
+        TextView tvPrice = card.findViewById(R.id.tv_food_price);
+        View btnDetail = card.findViewById(R.id.btn_food_detail);
+        View btnAdd = card.findViewById(R.id.btn_food_add);
+
+        tvTitle.setText(f.name);
+        tvSubtitle.setText("· " + f.restaurant + " · 1.2km (15p)");
+        if (tvPrice != null) tvPrice.setText(cash(f.price));
+
+        if (ivThumb != null) {
+            if (f.drawableRes != 0) {
+                ivThumb.setImageResource(f.drawableRes);
+            } else if (f.imageUrl != null && !f.imageUrl.isEmpty()) {
+                Glide.with(this)
+                    .load(f.imageUrl)
+                    .placeholder(R.drawable.food_com_tam)
+                    .centerCrop()
+                    .into(ivThumb);
+            }
+        }
+
+        btnDetail.setOnClickListener(v -> {
+            selected = f;
+            detailQuantity = 1;
+            show(Screen.FOOD);
+        });
+
+        btnAdd.setOnClickListener(v -> {
+            cart.add(new Line(f, 1, ""));
+            toast("Đã thêm " + f.name + " vào giỏ Foodora!");
+        });
+
+        return card;
+    }
+
+    private void search(String initial) {
+        screen = Screen.SEARCH;
+        View v = getLayoutInflater().inflate(R.layout.screen_home, content, false);
+        EditText etSearch = v.findViewById(R.id.et_home_search);
+        View btnSearch = v.findViewById(R.id.btn_home_search);
+        LinearLayout foodContainer = v.findViewById(R.id.ll_home_food_container);
+
+        etSearch.setText(initial);
+        btnSearch.setOnClickListener(x -> search(etSearch.getText().toString()));
+
+        foodContainer.removeAllViews();
+        String key = initial.toLowerCase(Locale.ROOT);
+        int matched = 0;
+        for (Food f : foods) {
+            if (key.isEmpty() || f.name.toLowerCase(Locale.ROOT).contains(key) || f.restaurant.toLowerCase(Locale.ROOT).contains(key)) {
+                foodContainer.addView(createFoodCard(f, foodContainer));
+                matched++;
+            }
+        }
+        if (matched == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("🔍 Không tìm thấy món nào phù hợp với \"" + initial + "\"");
+            empty.setPadding(30, 40, 30, 40);
+            empty.setTextColor(Color.GRAY);
+            foodContainer.addView(empty);
+        }
+        put(v);
+    }
+
+    private void food() {
+        if (selected == null) {
+            show(Screen.HOME);
+            return;
+        }
+        View v = getLayoutInflater().inflate(R.layout.screen_food_detail, content, false);
+        v.findViewById(R.id.tv_detail_back).setOnClickListener(x -> show(Screen.HOME));
+
+        ImageView ivDetail = v.findViewById(R.id.iv_detail_image);
+        TextView tvName = v.findViewById(R.id.tv_detail_name);
+        TextView tvRestaurant = v.findViewById(R.id.tv_detail_restaurant);
+        TextView tvPrice = v.findViewById(R.id.tv_detail_price);
+        TextView tvTotalBottom = v.findViewById(R.id.tv_detail_total_bottom);
+        TextView tvQty = v.findViewById(R.id.tv_detail_qty);
+        View btnMinus = v.findViewById(R.id.btn_detail_minus);
+        View btnPlus = v.findViewById(R.id.btn_detail_plus);
+        EditText etNote = v.findViewById(R.id.et_detail_note);
+        Button btnAdd = v.findViewById(R.id.btn_detail_add_to_cart);
+
+        tvName.setText(selected.name);
+        tvRestaurant.setText(selected.restaurant + " · ★ " + selected.rating + " (500+ đánh giá)");
+        tvPrice.setText(cash(selected.price));
+
+        if (ivDetail != null) {
+            if (selected.drawableRes != 0) {
+                ivDetail.setImageResource(selected.drawableRes);
+            } else if (selected.imageUrl != null) {
+                Glide.with(this)
+                    .load(selected.imageUrl)
+                    .placeholder(R.drawable.food_com_tam)
+                    .centerCrop()
+                    .into(ivDetail);
+            }
+        }
+
+        // Quantity selector
+        detailQuantity = 1;
+        Runnable updateTotal = () -> {
+            tvQty.setText(String.valueOf(detailQuantity));
+            int total = selected.price * detailQuantity;
+            tvTotalBottom.setText(cash(total));
+            btnAdd.setText("Thêm vào giỏ hàng (" + detailQuantity + ")");
+        };
+        updateTotal.run();
+
+        btnMinus.setOnClickListener(x -> {
+            if (detailQuantity > 1) {
+                detailQuantity--;
+                updateTotal.run();
+            }
+        });
+        btnPlus.setOnClickListener(x -> {
+            detailQuantity++;
+            updateTotal.run();
+        });
+
+        btnAdd.setOnClickListener(x -> {
+            cart.add(new Line(selected, detailQuantity, etNote.getText().toString()));
+            toast("Đã thêm " + detailQuantity + "x " + selected.name + " vào giỏ Foodora!");
+            nav.setSelectedItemId(R.id.navigation_cart);
+            show(Screen.CART);
+        });
+        put(v);
+    }
+
+    private void cart() {
+        View v = getLayoutInflater().inflate(R.layout.screen_cart, content, false);
+        TextView tvTitle = v.findViewById(R.id.tv_cart_title);
+        TextView tvEmpty = v.findViewById(R.id.tv_cart_empty);
+        View llSummary = v.findViewById(R.id.ll_cart_summary);
+        LinearLayout itemsContainer = v.findViewById(R.id.ll_cart_items_container);
+        TextView tvSubtotal = v.findViewById(R.id.tv_cart_subtotal);
+        TextView tvTotal = v.findViewById(R.id.tv_cart_total);
+        Button btnCheckout = v.findViewById(R.id.btn_cart_checkout);
+
+        tvTitle.setText("Giỏ hàng Foodora (" + count() + ")");
+        itemsContainer.removeAllViews();
+
+        if (cart.isEmpty()) {
+            tvEmpty.setVisibility(View.VISIBLE);
+            llSummary.setVisibility(View.GONE);
+        } else {
+            tvEmpty.setVisibility(View.GONE);
+            llSummary.setVisibility(View.VISIBLE);
+            for (Line l : new ArrayList<>(cart)) {
+                View row = getLayoutInflater().inflate(R.layout.item_cart_line, itemsContainer, false);
+                TextView tvEmoji = row.findViewById(R.id.tv_cart_item_emoji);
+                TextView tvItemTitle = row.findViewById(R.id.tv_cart_item_title);
+                TextView tvItemPrice = row.findViewById(R.id.tv_cart_item_price);
+                Button btnDelete = row.findViewById(R.id.btn_cart_item_delete);
+
+                tvEmoji.setText(l.food.emoji);
+                tvItemTitle.setText(l.quantity + "x " + l.food.name);
+                tvItemPrice.setText(cash(l.food.price * l.quantity));
+
+                btnDelete.setOnClickListener(x -> {
+                    cart.remove(l);
+                    show(Screen.CART);
+                });
+                itemsContainer.addView(row);
+            }
+
+            int sub = subtotal();
+            tvSubtotal.setText(cash(sub));
+            tvTotal.setText(cash(Math.max(0, sub - 20000)));
+
+            btnCheckout.setText("Thanh toán ngay (" + count() + ")");
+            btnCheckout.setOnClickListener(x -> show(Screen.CONFIRM));
+        }
+        put(v);
+    }
+
+    private void confirm() {
+        View v = getLayoutInflater().inflate(R.layout.screen_confirm, content, false);
+        v.findViewById(R.id.tv_confirm_back).setOnClickListener(x -> show(Screen.CART));
+
+        TextView tvAddress = v.findViewById(R.id.tv_confirm_address);
+        tvAddress.setText("📍 " + address + "  ›");
+        v.findViewById(R.id.ll_confirm_address).setOnClickListener(x -> show(Screen.MAP));
+
+        TextView tvSubtotal = v.findViewById(R.id.tv_confirm_subtotal);
+        TextView tvTotal = v.findViewById(R.id.tv_confirm_total);
+        Button btnPlaceOrder = v.findViewById(R.id.btn_confirm_place_order);
+
+        int sub = subtotal();
+        tvSubtotal.setText(cash(sub));
+        tvTotal.setText(cash(Math.max(0, sub - 20000)));
+
+        btnPlaceOrder.setText("Đặt đơn Foodora ngay");
+        btnPlaceOrder.setOnClickListener(x -> {
+            order = new Order("FD-9982", "Đang giao hàng", cart.isEmpty() ? foods.get(0) : cart.get(0).food);
+            cart.clear();
+            toast("Đặt đơn hàng Foodora thành công!");
+            show(Screen.ORDER);
+        });
+        put(v);
+    }
+
+    private void orders() {
+        View v = getLayoutInflater().inflate(R.layout.screen_orders, content, false);
+        LinearLayout ordersContainer = v.findViewById(R.id.ll_orders_container);
+        ordersContainer.removeAllViews();
+
+        List<Order> list = Arrays.asList(
+            new Order("FD-9982", "Đang giao", foods.get(0)),
+            new Order("FD-9901", "Chờ quán duyệt", foods.get(1)),
+            new Order("FD-9821", "Đã hoàn tất", foods.get(2))
+        );
+
+        for (Order o : list) {
+            View card = getLayoutInflater().inflate(R.layout.item_food_card, ordersContainer, false);
+            ImageView ivThumb = card.findViewById(R.id.iv_food_thumb);
+            TextView tvTitle = card.findViewById(R.id.tv_food_title);
+            TextView tvSubtitle = card.findViewById(R.id.tv_food_subtitle);
+            TextView tvPrice = card.findViewById(R.id.tv_food_price);
+            View btnDetail = card.findViewById(R.id.btn_food_detail);
+            View btnAdd = card.findViewById(R.id.btn_food_add);
+
+            if (ivThumb != null) {
+                Glide.with(this).load(o.food.imageUrl).centerCrop().into(ivThumb);
+            }
+
+            tvTitle.setText(o.status + " · #" + o.id);
+            tvSubtitle.setText(o.food.restaurant + "\n" + o.food.name);
+            if (tvPrice != null) tvPrice.setText(cash(o.food.price));
+
+            if (btnDetail instanceof TextView) {
+                ((TextView) btnDetail).setText("Theo dõi");
+            }
+            btnDetail.setOnClickListener(x -> {
+                order = o;
+                show(Screen.ORDER);
+            });
+            if (btnAdd != null) btnAdd.setVisibility(View.GONE);
+            ordersContainer.addView(card);
+        }
+        put(v);
+    }
+
+    private void order() {
+        if (order == null) order = new Order("FD-9982", "Đang giao hàng", foods.get(0));
+        View v = getLayoutInflater().inflate(R.layout.screen_order_detail, content, false);
+
+        TextView tvBack = v.findViewById(R.id.tv_order_detail_back);
+        TextView tvStatus = v.findViewById(R.id.tv_order_detail_status);
+        TextView tvRestaurant = v.findViewById(R.id.tv_order_detail_restaurant);
+        TextView tvFood = v.findViewById(R.id.tv_order_detail_food);
+        Button btnRating = v.findViewById(R.id.btn_order_detail_rating);
+
+        tvBack.setText("← Chi tiết đơn hàng #" + order.id);
+        tvBack.setOnClickListener(x -> show(Screen.ORDERS));
+        tvStatus.setText("Trạng thái: " + order.status);
+        tvRestaurant.setText("🏪 " + order.food.restaurant);
+        tvFood.setText("🍽️ " + order.food.name);
+
+        btnRating.setOnClickListener(x -> show(Screen.RATING));
+        put(v);
+    }
+
+    private void map() {
+        View v = getLayoutInflater().inflate(R.layout.screen_orders, content, false);
+        LinearLayout container = v.findViewById(R.id.ll_orders_container);
+        container.removeAllViews();
+
+        TextView title = new TextView(this);
+        title.setText("← Chọn địa chỉ nhận hàng Foodora");
+        title.setTextSize(18);
+        title.setTextColor(BLUE);
+        title.setPadding(0, 0, 0, 20);
+        title.setOnClickListener(x -> show(Screen.CONFIRM));
+        container.addView(title);
+
+        for (String s : Arrays.asList(
+            "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM (Trường ĐH Công Nghiệp)",
+            "227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM (ĐH Khoa Học Tự Nhiên)",
+            "45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM (Chung cư Cityland Park Hills)"
+        )) {
+            Button b = new Button(this);
+            b.setText("📍 " + s);
+            b.setBackgroundResource(R.drawable.bg_card);
+            b.setPadding(20, 20, 20, 20);
+            b.setAllCaps(false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(0, 10, 0, 10);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(x -> {
+                address = s;
+                toast("Đã chọn địa chỉ: " + s);
+                show(Screen.CONFIRM);
+            });
+            container.addView(b);
+        }
+        put(v);
+    }
+
+    private void notifications() {
+        View v = getLayoutInflater().inflate(R.layout.screen_notifications, content, false);
+        put(v);
+    }
+
+    private void profile() {
+        View v = getLayoutInflater().inflate(R.layout.screen_profile, content, false);
+        v.findViewById(R.id.btn_profile_logout).setOnClickListener(x -> {
+            signedIn = false;
+            show(Screen.AUTH);
+        });
+
+        View.OnClickListener detailClick = x -> show(Screen.PROFILE_DETAIL);
+        v.findViewById(R.id.menu_address).setOnClickListener(detailClick);
+        v.findViewById(R.id.menu_favorites).setOnClickListener(detailClick);
+        v.findViewById(R.id.menu_reviews).setOnClickListener(detailClick);
+        v.findViewById(R.id.menu_vouchers).setOnClickListener(detailClick);
+        v.findViewById(R.id.menu_help).setOnClickListener(detailClick);
+
+        put(v);
+    }
+
+    private void profileDetail() {
+        View v = getLayoutInflater().inflate(R.layout.screen_orders, content, false);
+        LinearLayout container = v.findViewById(R.id.ll_orders_container);
+        container.removeAllViews();
+
+        TextView back = new TextView(this);
+        back.setText("← Thông tin Foodora");
+        back.setTextSize(18);
+        back.setTextColor(BLUE);
+        back.setPadding(0, 0, 0, 20);
+        back.setOnClickListener(x -> show(Screen.PROFILE));
+        container.addView(back);
+
+        for (Food f : foods.subList(0, 4)) {
+            container.addView(createFoodCard(f, container));
+        }
+        put(v);
+    }
+
+    private void rating() {
+        View v = getLayoutInflater().inflate(R.layout.screen_rating, content, false);
+        v.findViewById(R.id.tv_rating_back).setOnClickListener(x -> show(Screen.HOME));
+
+        TextView tvTarget = v.findViewById(R.id.tv_rating_target);
+        if (order != null) {
+            tvTarget.setText(order.food.restaurant + "\n" + order.food.name);
+        }
+
+        TextView tvStars = v.findViewById(R.id.tv_rating_stars);
+        tvStars.setOnClickListener(x -> {
+            tvStars.setText("★ ★ ★ ★ ★");
+            toast("Đã chọn 5 sao! Cảm ơn bạn.");
+        });
+
+        v.findViewById(R.id.btn_rating_submit).setOnClickListener(x -> {
+            toast("Cảm ơn bạn đã gửi đánh giá cho Foodora!");
+            show(Screen.HOME);
+        });
+
+        put(v);
+    }
+
+    private static final class Food {
+        final String emoji, restaurant, name, rating, imageUrl;
+        final int price;
+        final int drawableRes;
+        Food(String e, String r, String n, int p, String ra, int res, String img) {
+            emoji = e; restaurant = r; name = n; price = p; rating = ra; drawableRes = res; imageUrl = img;
+        }
+    }
+
+    private static final class Line {
+        final Food food;
+        final int quantity;
+        final String note;
+        Line(Food f, int q, String n) {
+            food = f; quantity = q; note = n;
+        }
+    }
+
+    private static final class Order {
+        final String id, status;
+        final Food food;
+        Order(String i, String s, Food f) {
+            id = i; status = s; food = f;
+        }
+    }
+}
