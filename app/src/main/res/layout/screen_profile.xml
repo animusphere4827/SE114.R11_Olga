@@ -40,7 +40,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Thành viên Foodora Kim Cương 💎"
+                android:text="Thành viên CrypterFood Kim Cương 💎"
                 android:textColor="@color/olga_blue"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -209,7 +209,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="14dp"
-                android:text="❓ Trung tâm trợ giúp Foodora  ›"
+                android:text="❓ Trung tâm trợ giúp CrypterFood  ›"
                 android:textColor="@color/olga_text_primary"
                 android:textSize="14sp" />
         </LinearLayout>

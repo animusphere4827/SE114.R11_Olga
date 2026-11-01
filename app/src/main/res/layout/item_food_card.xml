@@ -29,7 +29,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:contentDescription="Ảnh món ăn Foodora"
+                android:contentDescription="Ảnh món ăn CrypterFood"
                 android:src="@drawable/food_com_tam"
                 tools:src="@drawable/food_com_tam" />
 
@@ -179,7 +179,7 @@
                 android:textColor="@color/olga_text_secondary"
                 android:textSize="12sp" />
 
-            <!-- Add Button (Foodora Blue Circle Plus) -->
+            <!-- Add Button (CrypterFood Blue Circle Plus) -->
             <TextView
                 android:id="@+id/btn_food_add"
                 android:layout_width="32dp"

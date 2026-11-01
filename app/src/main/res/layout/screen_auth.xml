@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
-            android:text="🍽️ Foodora"
+            android:text="🍽️ CrypterFood"
             android:textColor="@color/olga_blue"
             android:textSize="32sp"
             android:textStyle="bold" />
@@ -117,7 +117,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Bằng việc đăng nhập, bạn đồng ý với Điều khoản Foodora"
+            android:text="Bằng việc đăng nhập, bạn đồng ý với Điều khoản CrypterFood"
             android:textColor="@color/olga_text_muted"
             android:textSize="12sp" />
     </LinearLayout>

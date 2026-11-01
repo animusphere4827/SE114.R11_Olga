@@ -27,7 +27,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
-                    android:contentDescription="Ảnh món ăn Foodora"
+                    android:contentDescription="Ảnh món ăn CrypterFood"
                     android:src="@drawable/food_com_tam"
                     tools:src="@drawable/food_com_tam" />
 
@@ -53,7 +53,7 @@
                     android:background="@drawable/bg_tag_deal"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
-                    android:text="🔥 Bán chạy nhất Foodora"
+                    android:text="🔥 Bán chạy nhất CrypterFood"
                     android:textColor="@color/olga_price_red"
                     android:textSize="11sp"
                     android:textStyle="bold" />

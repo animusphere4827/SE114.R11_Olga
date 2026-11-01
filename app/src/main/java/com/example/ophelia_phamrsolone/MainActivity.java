@@ -12,7 +12,7 @@ import java.text.NumberFormat;
 import java.util.*;
 
 /**
- * Foodora - Food Delivery Android Application.
+ * CrypterFood - Food Delivery Android Application.
  * Full ShopeeFood Blue design architecture, XML layouts, and real HD food photos.
  */
 public final class MainActivity extends AppCompatActivity {
@@ -27,7 +27,7 @@ public final class MainActivity extends AppCompatActivity {
     private String address = "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM";
     private final List<Line> cart = new ArrayList<>();
 
-    // Rich Foodora Menu with Real Local Photos & Cloud Fallback
+    // Rich CrypterFood Menu with Real Local Photos & Cloud Fallback
     private final List<Food> foods = Arrays.asList(
         new Food("🍛", "Cơm Tấm Phúc Lộc Thọ - Quang Trung", "Cơm sườn bì chả đặc biệt + canh rong biển", 48000, "4.9", R.drawable.food_com_tam,
             "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop"),
@@ -185,7 +185,7 @@ public final class MainActivity extends AppCompatActivity {
         // Tab filters
         v.findViewById(R.id.tab_near).setOnClickListener(x -> home());
         v.findViewById(R.id.tab_bestseller).setOnClickListener(x -> {
-            toast("Đang lọc món bán chạy nhất Foodora 🔥");
+            toast("Đang lọc món bán chạy nhất CrypterFood 🔥");
             search("Phúc");
         });
         v.findViewById(R.id.tab_rating).setOnClickListener(x -> {
@@ -237,7 +237,7 @@ public final class MainActivity extends AppCompatActivity {
 
         btnAdd.setOnClickListener(v -> {
             cart.add(new Line(f, 1, ""));
-            toast("Đã thêm " + f.name + " vào giỏ Foodora!");
+            toast("Đã thêm " + f.name + " vào giỏ CrypterFood!");
         });
 
         return card;
@@ -330,7 +330,7 @@ public final class MainActivity extends AppCompatActivity {
 
         btnAdd.setOnClickListener(x -> {
             cart.add(new Line(selected, detailQuantity, etNote.getText().toString()));
-            toast("Đã thêm " + detailQuantity + "x " + selected.name + " vào giỏ Foodora!");
+            toast("Đã thêm " + detailQuantity + "x " + selected.name + " vào giỏ CrypterFood!");
             nav.setSelectedItemId(R.id.navigation_cart);
             show(Screen.CART);
         });
@@ -347,7 +347,7 @@ public final class MainActivity extends AppCompatActivity {
         TextView tvTotal = v.findViewById(R.id.tv_cart_total);
         Button btnCheckout = v.findViewById(R.id.btn_cart_checkout);
 
-        tvTitle.setText("Giỏ hàng Foodora (" + count() + ")");
+        tvTitle.setText("Giỏ hàng CrypterFood (" + count() + ")");
         itemsContainer.removeAllViews();
 
         if (cart.isEmpty()) {
@@ -400,11 +400,11 @@ public final class MainActivity extends AppCompatActivity {
         tvSubtotal.setText(cash(sub));
         tvTotal.setText(cash(Math.max(0, sub - 20000)));
 
-        btnPlaceOrder.setText("Đặt đơn Foodora ngay");
+        btnPlaceOrder.setText("Đặt đơn CrypterFood ngay");
         btnPlaceOrder.setOnClickListener(x -> {
             order = new Order("FD-9982", "Đang giao hàng", cart.isEmpty() ? foods.get(0) : cart.get(0).food);
             cart.clear();
-            toast("Đặt đơn hàng Foodora thành công!");
+            toast("Đặt đơn hàng CrypterFood thành công!");
             show(Screen.ORDER);
         });
         put(v);
@@ -477,7 +477,7 @@ public final class MainActivity extends AppCompatActivity {
         container.removeAllViews();
 
         TextView title = new TextView(this);
-        title.setText("← Chọn địa chỉ nhận hàng Foodora");
+        title.setText("← Chọn địa chỉ nhận hàng CrypterFood");
         title.setTextSize(18);
         title.setTextColor(BLUE);
         title.setPadding(0, 0, 0, 20);
@@ -535,7 +535,7 @@ public final class MainActivity extends AppCompatActivity {
         container.removeAllViews();
 
         TextView back = new TextView(this);
-        back.setText("← Thông tin Foodora");
+        back.setText("← Thông tin CrypterFood");
         back.setTextSize(18);
         back.setTextColor(BLUE);
         back.setPadding(0, 0, 0, 20);
@@ -564,7 +564,7 @@ public final class MainActivity extends AppCompatActivity {
         });
 
         v.findViewById(R.id.btn_rating_submit).setOnClickListener(x -> {
-            toast("Cảm ơn bạn đã gửi đánh giá cho Foodora!");
+            toast("Cảm ơn bạn đã gửi đánh giá cho CrypterFood!");
             show(Screen.HOME);
         });
 

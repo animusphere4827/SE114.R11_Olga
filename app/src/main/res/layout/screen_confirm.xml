@@ -206,7 +206,7 @@
             android:layout_height="48dp"
             android:layout_marginTop="24dp"
             android:background="@drawable/bg_button_primary"
-            android:text="Đặt đơn Foodora ngay"
+            android:text="Đặt đơn CrypterFood ngay"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="16sp"

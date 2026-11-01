@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Voucher Foodora: Giảm ngay ₫ 20.000"
+            android:text="Voucher CrypterFood: Giảm ngay ₫ 20.000"
             android:textColor="@color/olga_text_secondary"
             android:textSize="13sp" />
 
@@ -39,7 +39,7 @@
             android:background="@drawable/bg_card"
             android:padding="24dp"
             android:gravity="center"
-            android:text="🛒 Giỏ hàng Foodora của bạn đang trống"
+            android:text="🛒 Giỏ hàng CrypterFood của bạn đang trống"
             android:textColor="@color/olga_text_muted"
             android:textSize="15sp"
             android:visibility="gone" />
@@ -98,7 +98,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Khuyến mãi Foodora"
+                    android:text="Khuyến mãi CrypterFood"
                     android:textColor="@color/olga_green"
                     android:textSize="14sp" />
 
