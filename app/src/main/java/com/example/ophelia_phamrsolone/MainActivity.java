@@ -7,13 +7,23 @@ import android.view.ViewGroup;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
+import com.example.ophelia_phamrsolone.api.ApiClient;
+import com.example.ophelia_phamrsolone.api.AuthRequest;
+import com.example.ophelia_phamrsolone.api.AuthResponse;
+import com.example.ophelia_phamrsolone.api.FoodDto;
+import com.example.ophelia_phamrsolone.api.OrderRequest;
+import com.example.ophelia_phamrsolone.api.OrderResponse;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.text.NumberFormat;
 import java.util.*;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 /**
  * CrypterFood - Food Delivery Android Application.
- * Full ShopeeFood Blue design architecture, XML layouts, and real HD food photos.
+ * Kết nối với REST backend qua Retrofit.
+ * API_BASE_URL được cấu hình trong build.gradle.kts (debug: http://10.0.2.2:3000/)
  */
 public final class MainActivity extends AppCompatActivity {
     private ViewGroup content;
@@ -27,33 +37,33 @@ public final class MainActivity extends AppCompatActivity {
     private boolean payByCash;
     private final List<Line> cart = new ArrayList<>();
 
-    // Rich CrypterFood Menu with Real Local Photos & Cloud Fallback
-    private final List<Food> foods = Arrays.asList(
-        new Food("🍛", "Cơm Tấm Phúc Lộc Thọ - Quang Trung", "Cơm sườn bì chả đặc biệt + canh rong biển", 48000, "4.9", R.drawable.food_com_tam,
+    // Danh sách món ăn – ban đầu dùng dữ liệu cục bộ, sẽ được thay bằng dữ liệu từ API
+    private List<Food> foods = new ArrayList<>(Arrays.asList(
+        new Food("fd-001", "🍛", "Cơm Tấm Phúc Lộc Thọ - Quang Trung", "Cơm sườn bì chả đặc biệt + canh rong biển", 48000, "4.9", R.drawable.food_com_tam,
             "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop"),
-        new Food("🧋", "Phúc Long Coffee & Tea - Gò Vấp", "Trà sữa Phúc Long size L (Đậm vị trà truyền thống)", 45000, "4.8", R.drawable.food_tra_sua,
+        new Food("fd-002", "🧋", "Phúc Long Coffee & Tea - Gò Vấp", "Trà sữa Phúc Long size L (Đậm vị trà truyền thống)", 45000, "4.8", R.drawable.food_tra_sua,
             "https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=600&auto=format&fit=crop"),
-        new Food("🍜", "Bún Bò Huế O Phượng - Nguyễn Oanh", "Tô đặc biệt nạm gân bò viên + chả cua thơm lừng", 52000, "4.9", R.drawable.food_bun_bo,
+        new Food("fd-003", "🍜", "Bún Bò Huế O Phượng - Nguyễn Oanh", "Tô đặc biệt nạm gân bò viên + chả cua thơm lừng", 52000, "4.9", R.drawable.food_bun_bo,
             "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=600&auto=format&fit=crop"),
-        new Food("🍲", "Phở Bò Gia Truyền Hà Nội - Phan Văn Trị", "Phở tái nạm gầu giòn thơm lừng nước dùng hầm 12h", 55000, "4.9", R.drawable.food_pho_bo,
+        new Food("fd-004", "🍲", "Phở Bò Gia Truyền Hà Nội - Phan Văn Trị", "Phở tái nạm gầu giòn thơm lừng nước dùng hầm 12h", 55000, "4.9", R.drawable.food_pho_bo,
             "https://images.unsplash.com/photo-1576577445504-6af96477db52?w=600&auto=format&fit=crop"),
-        new Food("🍔", "Burger Station - Phan Văn Trị", "Combo Burger bò phô mai đôi + Khoai lắc phô mai", 59000, "4.7", R.drawable.food_burger,
+        new Food("fd-005", "🍔", "Burger Station - Phan Văn Trị", "Combo Burger bò phô mai đôi + Khoai lắc phô mai", 59000, "4.7", R.drawable.food_burger,
             "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&auto=format&fit=crop"),
-        new Food("🍗", "Gà Rán Popeyes - Nguyễn Văn Bảo", "Combo 2 miếng gà giòn sốt cay Cajun + Khoai tây nghiền", 69000, "4.8", R.drawable.food_ga_ran,
+        new Food("fd-006", "🍗", "Gà Rán Popeyes - Nguyễn Văn Bảo", "Combo 2 miếng gà giòn sốt cay Cajun + Khoai tây nghiền", 69000, "4.8", R.drawable.food_ga_ran,
             "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=600&auto=format&fit=crop"),
-        new Food("🍳", "Bánh Mì Chảo Cô Lệ - Gò Vấp", "Chảo đặc biệt pate Cột Đèn + xíu mại + phô mai trứng", 39000, "4.8", R.drawable.food_com_tam,
+        new Food("fd-007", "🍳", "Bánh Mì Chảo Cô Lệ - Gò Vấp", "Chảo đặc biệt pate Cột Đèn + xíu mại + phô mai trứng", 39000, "4.8", R.drawable.food_com_tam,
             "https://images.unsplash.com/photo-1621852004158-f3bc188ace2d?w=600&auto=format&fit=crop"),
-        new Food("🍕", "Pizza Hut - Quang Trung", "Pizza hải sản sốt Pesto phô mai Mozzarella viền xúc xích", 99000, "4.7", R.drawable.food_pizza,
+        new Food("fd-008", "🍕", "Pizza Hut - Quang Trung", "Pizza hải sản sốt Pesto phô mai Mozzarella viền xúc xích", 99000, "4.7", R.drawable.food_pizza,
             "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop"),
-        new Food("🍱", "Sushi Mộc - Ẩm Thực Nhật Bản", "Combo Nigiri cá hồi nướng bơ tỏi tươi ngon 8 miếng", 89000, "4.9", R.drawable.food_sushi,
+        new Food("fd-009", "🍱", "Sushi Mộc - Ẩm Thực Nhật Bản", "Combo Nigiri cá hồi nướng bơ tỏi tươi ngon 8 miếng", 89000, "4.9", R.drawable.food_sushi,
             "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=600&auto=format&fit=crop"),
-        new Food("☕", "Highlands Coffee - Gò Vấp", "Phin sữa đá truyền thống size L đậm đà hương vị Việt", 35000, "4.8", R.drawable.food_tra_sua,
+        new Food("fd-010", "☕", "Highlands Coffee - Gò Vấp", "Phin sữa đá truyền thống size L đậm đà hương vị Việt", 35000, "4.8", R.drawable.food_tra_sua,
             "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop"),
-        new Food("🍨", "Trái Cây Tô & Kem Bơ Sáp Đà Lạt", "Kem bơ sáp dẻo quánh đặc biệt kèm dừa nạo giòn ngọt", 32000, "4.8", R.drawable.food_sushi,
+        new Food("fd-011", "🍨", "Trái Cây Tô & Kem Bơ Sáp Đà Lạt", "Kem bơ sáp dẻo quánh đặc biệt kèm dừa nạo giòn ngọt", 32000, "4.8", R.drawable.food_sushi,
             "https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=600&auto=format&fit=crop"),
-        new Food("🥤", "Rau Má Mix - Thống Nhất Gò Vấp", "Rau má tươi đậu xanh sữa dừa sương sáo mát lạnh", 24000, "4.9", R.drawable.food_tra_sua,
+        new Food("fd-012", "🥤", "Rau Má Mix - Thống Nhất Gò Vấp", "Rau má tươi đậu xanh sữa dừa sương sáo mát lạnh", 24000, "4.9", R.drawable.food_tra_sua,
             "https://images.unsplash.com/photo-1556881286-fc6915169721?w=600&auto=format&fit=crop")
-    );
+    ));
 
     private enum Screen {
         AUTH, HOME, SEARCH, FOOD, CART, CONFIRM, ORDER_SUCCESS, ORDERS, ORDER, MAP, NOTIFICATIONS, PROFILE, PROFILE_DETAIL, RATING
@@ -111,9 +121,7 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void put(View v) {
-        content.addView(v);
-    }
+    private void put(View v) { content.addView(v); }
 
     private void toast(String s) {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
@@ -135,6 +143,9 @@ public final class MainActivity extends AppCompatActivity {
         return n;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // AUTH – đăng nhập qua API POST /auth/login
+    // ─────────────────────────────────────────────────────────────────────────
     private void auth() {
         View v = getLayoutInflater().inflate(R.layout.screen_auth, content, false);
         EditText phone = v.findViewById(R.id.et_auth_phone);
@@ -142,18 +153,95 @@ public final class MainActivity extends AppCompatActivity {
         TextView tvOtp = v.findViewById(R.id.tv_auth_otp);
 
         btnLogin.setOnClickListener(x -> {
-            if (phone.getText().toString().trim().length() < 9) {
+            String phoneText = phone.getText().toString().trim();
+            if (phoneText.length() < 9) {
                 toast("Vui lòng nhập số điện thoại hợp lệ");
-            } else {
-                signedIn = true;
-                nav.setSelectedItemId(R.id.navigation_home);
-                show(Screen.HOME);
+                return;
             }
+            btnLogin.setEnabled(false);
+            btnLogin.setText("Đang đăng nhập...");
+
+            // ── Gọi API đăng nhập ──────────────────────────────────────────
+            ApiClient.getInstance().getService()
+                    .login(new AuthRequest(phoneText))
+                    .enqueue(new Callback<AuthResponse>() {
+                        @Override
+                        public void onResponse(Call<AuthResponse> call, Response<AuthResponse> response) {
+                            btnLogin.setEnabled(true);
+                            btnLogin.setText("Đăng nhập");
+                            if (response.isSuccessful() && response.body() != null && response.body().success) {
+                                signedIn = true;
+                                // Tải danh sách món ăn ngay sau khi đăng nhập
+                                fetchFoodsFromApi();
+                                nav.setSelectedItemId(R.id.navigation_home);
+                                show(Screen.HOME);
+                            } else {
+                                // Nếu backend chưa sẵn sàng, vẫn cho vào dùng dữ liệu cục bộ
+                                toast("⚠️ Backend không phản hồi – dùng dữ liệu nội bộ");
+                                signedIn = true;
+                                nav.setSelectedItemId(R.id.navigation_home);
+                                show(Screen.HOME);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Call<AuthResponse> call, Throwable t) {
+                            btnLogin.setEnabled(true);
+                            btnLogin.setText("Đăng nhập");
+                            // Mạng lỗi → vẫn cho vào app với dữ liệu cục bộ
+                            toast("⚠️ Không kết nối được server – dùng dữ liệu nội bộ");
+                            signedIn = true;
+                            nav.setSelectedItemId(R.id.navigation_home);
+                            show(Screen.HOME);
+                        }
+                    });
         });
+
         tvOtp.setOnClickListener(x -> toast("Mã xác thực OTP gửi về SMS: 123456"));
         put(v);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Tải danh sách món từ GET /foods
+    // ─────────────────────────────────────────────────────────────────────────
+    private void fetchFoodsFromApi() {
+        ApiClient.getInstance().getService()
+                .getFoods()
+                .enqueue(new Callback<List<FoodDto>>() {
+                    @Override
+                    public void onResponse(Call<List<FoodDto>> call, Response<List<FoodDto>> response) {
+                        if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                            List<Food> remote = new ArrayList<>();
+                            for (FoodDto dto : response.body()) {
+                                remote.add(new Food(
+                                        dto.id != null ? dto.id : "remote-" + UUID.randomUUID(),
+                                        dto.emoji != null ? dto.emoji : "🍽️",
+                                        dto.restaurant != null ? dto.restaurant : "",
+                                        dto.name != null ? dto.name : "",
+                                        dto.price,
+                                        dto.rating != null ? dto.rating : "5.0",
+                                        0,           // không dùng drawable khi có URL từ server
+                                        dto.imageUrl
+                                ));
+                            }
+                            foods = remote;
+                            // Nếu đang ở màn HOME thì cập nhật lại giao diện
+                            if (screen == Screen.HOME) show(Screen.HOME);
+                            toast("✅ Đã tải " + remote.size() + " món từ server");
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<List<FoodDto>> call, Throwable t) {
+                        // Giữ nguyên dữ liệu cục bộ nếu server lỗi
+                        toast("⚠️ Không lấy được danh sách món – dùng dữ liệu nội bộ");
+                    }
+                });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // HOME
+    // ─────────────────────────────────────────────────────────────────────────
     private void home() {
         View v = getLayoutInflater().inflate(R.layout.screen_home, content, false);
         TextView tvAddress = v.findViewById(R.id.tv_home_address);
@@ -183,7 +271,6 @@ public final class MainActivity extends AppCompatActivity {
         v.findViewById(R.id.cat_dessert).setOnClickListener(x -> search("Kem"));
         v.findViewById(R.id.cat_deal).setOnClickListener(x -> search(""));
 
-        // Tab filters
         v.findViewById(R.id.tab_near).setOnClickListener(x -> home());
         v.findViewById(R.id.tab_bestseller).setOnClickListener(x -> {
             toast("Đang lọc món bán chạy nhất CrypterFood 🔥");
@@ -236,12 +323,10 @@ public final class MainActivity extends AppCompatActivity {
             detailQuantity = 1;
             show(Screen.FOOD);
         });
-
         btnAdd.setOnClickListener(v -> {
             cart.add(new Line(f, 1, ""));
             toast("Đã thêm " + f.name + " vào giỏ CrypterFood!");
         });
-
         return card;
     }
 
@@ -259,7 +344,8 @@ public final class MainActivity extends AppCompatActivity {
         String key = initial.toLowerCase(Locale.ROOT);
         int matched = 0;
         for (Food f : foods) {
-            if (key.isEmpty() || f.name.toLowerCase(Locale.ROOT).contains(key) || f.restaurant.toLowerCase(Locale.ROOT).contains(key)) {
+            if (key.isEmpty() || f.name.toLowerCase(Locale.ROOT).contains(key)
+                    || f.restaurant.toLowerCase(Locale.ROOT).contains(key)) {
                 foodContainer.addView(createFoodCard(f, foodContainer));
                 matched++;
             }
@@ -275,10 +361,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void food() {
-        if (selected == null) {
-            show(Screen.HOME);
-            return;
-        }
+        if (selected == null) { show(Screen.HOME); return; }
         View v = getLayoutInflater().inflate(R.layout.screen_food_detail, content, false);
         v.findViewById(R.id.tv_detail_back).setOnClickListener(x -> show(Screen.HOME));
 
@@ -302,34 +385,20 @@ public final class MainActivity extends AppCompatActivity {
             if (selected.drawableRes != 0) {
                 ivDetail.setImageResource(selected.drawableRes);
             } else if (selected.imageUrl != null) {
-                Glide.with(this)
-                    .load(selected.imageUrl)
-                    .placeholder(R.drawable.food_com_tam)
-                    .centerCrop()
-                    .into(ivDetail);
+                Glide.with(this).load(selected.imageUrl).placeholder(R.drawable.food_com_tam).centerCrop().into(ivDetail);
             }
         }
 
-        // Quantity selector
         detailQuantity = 1;
         Runnable updateTotal = () -> {
             tvQty.setText(String.valueOf(detailQuantity));
-            int total = selected.price * detailQuantity;
-            tvTotalBottom.setText(cash(total));
+            tvTotalBottom.setText(cash(selected.price * detailQuantity));
             btnAdd.setText("Thêm vào giỏ hàng (" + detailQuantity + ")");
         };
         updateTotal.run();
 
-        btnMinus.setOnClickListener(x -> {
-            if (detailQuantity > 1) {
-                detailQuantity--;
-                updateTotal.run();
-            }
-        });
-        btnPlus.setOnClickListener(x -> {
-            detailQuantity++;
-            updateTotal.run();
-        });
+        btnMinus.setOnClickListener(x -> { if (detailQuantity > 1) { detailQuantity--; updateTotal.run(); } });
+        btnPlus.setOnClickListener(x -> { detailQuantity++; updateTotal.run(); });
 
         btnAdd.setOnClickListener(x -> {
             cart.add(new Line(selected, detailQuantity, etNote.getText().toString()));
@@ -369,24 +438,21 @@ public final class MainActivity extends AppCompatActivity {
                 tvEmoji.setText(l.food.emoji);
                 tvItemTitle.setText(l.quantity + "x " + l.food.name);
                 tvItemPrice.setText(cash(l.food.price * l.quantity));
-
-                btnDelete.setOnClickListener(x -> {
-                    cart.remove(l);
-                    show(Screen.CART);
-                });
+                btnDelete.setOnClickListener(x -> { cart.remove(l); show(Screen.CART); });
                 itemsContainer.addView(row);
             }
-
             int sub = subtotal();
             tvSubtotal.setText(cash(sub));
             tvTotal.setText(cash(Math.max(0, sub - 20000)));
-
             btnCheckout.setText("Thanh toán ngay (" + count() + ")");
             btnCheckout.setOnClickListener(x -> show(Screen.CONFIRM));
         }
         put(v);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // CONFIRM – gửi đơn lên API POST /orders
+    // ─────────────────────────────────────────────────────────────────────────
     private void confirm() {
         View v = getLayoutInflater().inflate(R.layout.screen_confirm, content, false);
         v.findViewById(R.id.tv_confirm_back).setOnClickListener(x -> show(Screen.CART));
@@ -400,6 +466,7 @@ public final class MainActivity extends AppCompatActivity {
         Button btnPlaceOrder = v.findViewById(R.id.btn_confirm_place_order);
         TextView wallet = v.findViewById(R.id.option_payment_wallet);
         TextView cod = v.findViewById(R.id.option_payment_cod);
+
         Runnable updatePayment = () -> {
             wallet.setText(payByCash ? "○ Ví điện tử (Khuyên dùng)" : "● Ví điện tử (Khuyên dùng)");
             cod.setText(payByCash ? "● Thanh toán khi nhận hàng (COD)" : "○ Thanh toán khi nhận hàng (COD)");
@@ -414,12 +481,62 @@ public final class MainActivity extends AppCompatActivity {
 
         btnPlaceOrder.setText("Đặt đơn CrypterFood ngay");
         btnPlaceOrder.setOnClickListener(x -> {
-            order = new Order("FD-9982", "Đang giao hàng", cart.isEmpty() ? foods.get(0) : cart.get(0).food);
-            cart.clear();
-            toast(payByCash ? "Đơn hàng sẽ thanh toán khi nhận hàng" : "Đơn hàng đã chọn thanh toán ví điện tử");
-            show(Screen.ORDER_SUCCESS);
+            btnPlaceOrder.setEnabled(false);
+            btnPlaceOrder.setText("Đang đặt hàng...");
+            placeOrderApi(btnPlaceOrder);
         });
         put(v);
+    }
+
+    /** Gọi API POST /orders để đặt hàng */
+    private void placeOrderApi(Button btnPlaceOrder) {
+        // Xây dựng request body
+        OrderRequest req = new OrderRequest();
+        req.address = address;
+        req.paymentMethod = payByCash ? "COD" : "WALLET";
+        req.items = new ArrayList<>();
+        for (Line l : cart) {
+            OrderRequest.OrderItemDto item = new OrderRequest.OrderItemDto(l.food.id, l.quantity, l.note);
+            req.items.add(item);
+        }
+
+        ApiClient.getInstance().getService()
+                .placeOrder(req)
+                .enqueue(new Callback<OrderResponse>() {
+                    @Override
+                    public void onResponse(Call<OrderResponse> call, Response<OrderResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            // Đặt hàng thành công từ server
+                            String orderId = response.body().orderId != null
+                                    ? response.body().orderId : "FD-" + (int)(Math.random() * 9000 + 1000);
+                            order = new Order(orderId, "Đang giao hàng",
+                                    cart.isEmpty() ? foods.get(0) : cart.get(0).food);
+                            cart.clear();
+                            toast(payByCash ? "✅ COD – thanh toán khi nhận hàng" : "✅ Đã thanh toán ví điện tử");
+                            show(Screen.ORDER_SUCCESS);
+                        } else {
+                            // Server lỗi – vẫn cho qua với fallback
+                            handleOrderFallback(btnPlaceOrder);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<OrderResponse> call, Throwable t) {
+                        // Mạng lỗi – fallback offline
+                        handleOrderFallback(btnPlaceOrder);
+                    }
+                });
+    }
+
+    /** Xử lý khi không kết nối được server: vẫn cho đặt hàng với ID tạm */
+    private void handleOrderFallback(Button btnPlaceOrder) {
+        btnPlaceOrder.setEnabled(true);
+        btnPlaceOrder.setText("Đặt đơn CrypterFood ngay");
+        toast("⚠️ Không kết nối server – đơn hàng lưu nội bộ");
+        order = new Order("FD-" + (int)(Math.random() * 9000 + 1000),
+                "Đang giao hàng", cart.isEmpty() ? foods.get(0) : cart.get(0).food);
+        cart.clear();
+        show(Screen.ORDER_SUCCESS);
     }
 
     private void orderSuccess() {
@@ -453,21 +570,12 @@ public final class MainActivity extends AppCompatActivity {
             View btnDetail = card.findViewById(R.id.btn_food_detail);
             View btnAdd = card.findViewById(R.id.btn_food_add);
 
-            if (ivThumb != null) {
-                Glide.with(this).load(o.food.imageUrl).centerCrop().into(ivThumb);
-            }
-
+            if (ivThumb != null) Glide.with(this).load(o.food.imageUrl).centerCrop().into(ivThumb);
             tvTitle.setText(o.status + " · #" + o.id);
             tvSubtitle.setText(o.food.restaurant + "\n" + o.food.name);
             if (tvPrice != null) tvPrice.setText(cash(o.food.price));
-
-            if (btnDetail instanceof TextView) {
-                ((TextView) btnDetail).setText("Theo dõi");
-            }
-            btnDetail.setOnClickListener(x -> {
-                order = o;
-                show(Screen.ORDER);
-            });
+            if (btnDetail instanceof TextView) ((TextView) btnDetail).setText("Theo dõi");
+            btnDetail.setOnClickListener(x -> { order = o; show(Screen.ORDER); });
             if (btnAdd != null) btnAdd.setVisibility(View.GONE);
             ordersContainer.addView(card);
         }
@@ -489,7 +597,6 @@ public final class MainActivity extends AppCompatActivity {
         tvStatus.setText("Trạng thái: " + order.status);
         tvRestaurant.setText("🏪 " + order.food.restaurant);
         tvFood.setText("🍽️ " + order.food.name);
-
         btnRating.setOnClickListener(x -> show(Screen.RATING));
         put(v);
     }
@@ -522,14 +629,12 @@ public final class MainActivity extends AppCompatActivity {
             signedIn = false;
             show(Screen.AUTH);
         });
-
         View.OnClickListener detailClick = x -> show(Screen.PROFILE_DETAIL);
         v.findViewById(R.id.menu_address).setOnClickListener(detailClick);
         v.findViewById(R.id.menu_favorites).setOnClickListener(detailClick);
         v.findViewById(R.id.menu_reviews).setOnClickListener(detailClick);
         v.findViewById(R.id.menu_vouchers).setOnClickListener(detailClick);
         v.findViewById(R.id.menu_help).setOnClickListener(detailClick);
-
         put(v);
     }
 
@@ -544,30 +649,29 @@ public final class MainActivity extends AppCompatActivity {
         v.findViewById(R.id.tv_rating_back).setOnClickListener(x -> show(Screen.HOME));
 
         TextView tvTarget = v.findViewById(R.id.tv_rating_target);
-        if (order != null) {
-            tvTarget.setText(order.food.restaurant + "\n" + order.food.name);
-        }
+        if (order != null) tvTarget.setText(order.food.restaurant + "\n" + order.food.name);
 
         TextView tvStars = v.findViewById(R.id.tv_rating_stars);
         tvStars.setOnClickListener(x -> {
             tvStars.setText("★ ★ ★ ★ ★");
             toast("Đã chọn 5 sao! Cảm ơn bạn.");
         });
-
         v.findViewById(R.id.btn_rating_submit).setOnClickListener(x -> {
             toast("Cảm ơn bạn đã gửi đánh giá cho CrypterFood!");
             show(Screen.HOME);
         });
-
         put(v);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Data models
+    // ─────────────────────────────────────────────────────────────────────────
     private static final class Food {
-        final String emoji, restaurant, name, rating, imageUrl;
-        final int price;
-        final int drawableRes;
-        Food(String e, String r, String n, int p, String ra, int res, String img) {
-            emoji = e; restaurant = r; name = n; price = p; rating = ra; drawableRes = res; imageUrl = img;
+        final String id, emoji, restaurant, name, rating, imageUrl;
+        final int price, drawableRes;
+
+        Food(String id, String e, String r, String n, int p, String ra, int res, String img) {
+            this.id = id; emoji = e; restaurant = r; name = n; price = p; rating = ra; drawableRes = res; imageUrl = img;
         }
     }
 
@@ -575,16 +679,12 @@ public final class MainActivity extends AppCompatActivity {
         final Food food;
         final int quantity;
         final String note;
-        Line(Food f, int q, String n) {
-            food = f; quantity = q; note = n;
-        }
+        Line(Food f, int q, String n) { food = f; quantity = q; note = n; }
     }
 
     private static final class Order {
         final String id, status;
         final Food food;
-        Order(String i, String s, Food f) {
-            id = i; status = s; food = f;
-        }
+        Order(String i, String s, Food f) { id = i; status = s; food = f; }
     }
 }
