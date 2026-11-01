@@ -16,7 +16,6 @@ import java.util.*;
  * Full ShopeeFood Blue design architecture, XML layouts, and real HD food photos.
  */
 public final class MainActivity extends AppCompatActivity {
-    private static final int BLUE = Color.rgb(8, 94, 204);
     private ViewGroup content;
     private BottomNavigationView nav;
     private boolean signedIn;
@@ -25,6 +24,7 @@ public final class MainActivity extends AppCompatActivity {
     private Order order;
     private int detailQuantity = 1;
     private String address = "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM";
+    private boolean payByCash;
     private final List<Line> cart = new ArrayList<>();
 
     // Rich CrypterFood Menu with Real Local Photos & Cloud Fallback
@@ -56,7 +56,7 @@ public final class MainActivity extends AppCompatActivity {
     );
 
     private enum Screen {
-        AUTH, HOME, SEARCH, FOOD, CART, CONFIRM, ORDERS, ORDER, MAP, NOTIFICATIONS, PROFILE, PROFILE_DETAIL, RATING
+        AUTH, HOME, SEARCH, FOOD, CART, CONFIRM, ORDER_SUCCESS, ORDERS, ORDER, MAP, NOTIFICATIONS, PROFILE, PROFILE_DETAIL, RATING
     }
 
     @Override
@@ -100,6 +100,7 @@ public final class MainActivity extends AppCompatActivity {
             case FOOD: food(); break;
             case CART: cart(); break;
             case CONFIRM: confirm(); break;
+            case ORDER_SUCCESS: orderSuccess(); break;
             case ORDERS: orders(); break;
             case ORDER: order(); break;
             case MAP: map(); break;
@@ -218,6 +219,7 @@ public final class MainActivity extends AppCompatActivity {
         if (tvPrice != null) tvPrice.setText(cash(f.price));
 
         if (ivThumb != null) {
+            ivThumb.setContentDescription("Ảnh món " + f.name);
             if (f.drawableRes != 0) {
                 ivThumb.setImageResource(f.drawableRes);
             } else if (f.imageUrl != null && !f.imageUrl.isEmpty()) {
@@ -296,6 +298,7 @@ public final class MainActivity extends AppCompatActivity {
         tvPrice.setText(cash(selected.price));
 
         if (ivDetail != null) {
+            ivDetail.setContentDescription("Ảnh món " + selected.name);
             if (selected.drawableRes != 0) {
                 ivDetail.setImageResource(selected.drawableRes);
             } else if (selected.imageUrl != null) {
@@ -395,6 +398,15 @@ public final class MainActivity extends AppCompatActivity {
         TextView tvSubtotal = v.findViewById(R.id.tv_confirm_subtotal);
         TextView tvTotal = v.findViewById(R.id.tv_confirm_total);
         Button btnPlaceOrder = v.findViewById(R.id.btn_confirm_place_order);
+        TextView wallet = v.findViewById(R.id.option_payment_wallet);
+        TextView cod = v.findViewById(R.id.option_payment_cod);
+        Runnable updatePayment = () -> {
+            wallet.setText(payByCash ? "○ Ví điện tử (Khuyên dùng)" : "● Ví điện tử (Khuyên dùng)");
+            cod.setText(payByCash ? "● Thanh toán khi nhận hàng (COD)" : "○ Thanh toán khi nhận hàng (COD)");
+        };
+        updatePayment.run();
+        wallet.setOnClickListener(x -> { payByCash = false; updatePayment.run(); });
+        cod.setOnClickListener(x -> { payByCash = true; updatePayment.run(); });
 
         int sub = subtotal();
         tvSubtotal.setText(cash(sub));
@@ -404,9 +416,20 @@ public final class MainActivity extends AppCompatActivity {
         btnPlaceOrder.setOnClickListener(x -> {
             order = new Order("FD-9982", "Đang giao hàng", cart.isEmpty() ? foods.get(0) : cart.get(0).food);
             cart.clear();
-            toast("Đặt đơn hàng CrypterFood thành công!");
-            show(Screen.ORDER);
+            toast(payByCash ? "Đơn hàng sẽ thanh toán khi nhận hàng" : "Đơn hàng đã chọn thanh toán ví điện tử");
+            show(Screen.ORDER_SUCCESS);
         });
+        put(v);
+    }
+
+    private void orderSuccess() {
+        View v = getLayoutInflater().inflate(R.layout.screen_order_success, content, false);
+        TextView tvOrder = v.findViewById(R.id.tv_success_order);
+        TextView tvMessage = v.findViewById(R.id.tv_success_message);
+        tvOrder.setText("Mã đơn #" + (order == null ? "FD-9982" : order.id));
+        tvMessage.setText("Nhà hàng đang xác nhận đơn của bạn. Chúng tôi sẽ cập nhật trạng thái ngay khi có tài xế.");
+        v.findViewById(R.id.btn_success_track).setOnClickListener(x -> show(Screen.ORDER));
+        v.findViewById(R.id.btn_success_home).setOnClickListener(x -> show(Screen.HOME));
         put(v);
     }
 
@@ -472,39 +495,20 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void map() {
-        View v = getLayoutInflater().inflate(R.layout.screen_orders, content, false);
-        LinearLayout container = v.findViewById(R.id.ll_orders_container);
-        container.removeAllViews();
-
-        TextView title = new TextView(this);
-        title.setText("← Chọn địa chỉ nhận hàng CrypterFood");
-        title.setTextSize(18);
-        title.setTextColor(BLUE);
-        title.setPadding(0, 0, 0, 20);
-        title.setOnClickListener(x -> show(Screen.CONFIRM));
-        container.addView(title);
-
-        for (String s : Arrays.asList(
-            "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM (Trường ĐH Công Nghiệp)",
-            "227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM (ĐH Khoa Học Tự Nhiên)",
-            "45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM (Chung cư Cityland Park Hills)"
-        )) {
-            Button b = new Button(this);
-            b.setText("📍 " + s);
-            b.setBackgroundResource(R.drawable.bg_card);
-            b.setPadding(20, 20, 20, 20);
-            b.setAllCaps(false);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.setMargins(0, 10, 0, 10);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(x -> {
-                address = s;
-                toast("Đã chọn địa chỉ: " + s);
-                show(Screen.CONFIRM);
-            });
-            container.addView(b);
-        }
+        View v = getLayoutInflater().inflate(R.layout.screen_address, content, false);
+        v.findViewById(R.id.tv_address_back).setOnClickListener(x -> show(Screen.CONFIRM));
+        bindAddress(v.findViewById(R.id.btn_address_one), "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM");
+        bindAddress(v.findViewById(R.id.btn_address_two), "227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM");
+        bindAddress(v.findViewById(R.id.btn_address_three), "45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM");
         put(v);
+    }
+
+    private void bindAddress(View button, String selectedAddress) {
+        button.setOnClickListener(x -> {
+            address = selectedAddress;
+            toast("Đã chọn địa chỉ giao hàng");
+            show(Screen.CONFIRM);
+        });
     }
 
     private void notifications() {
@@ -530,21 +534,8 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void profileDetail() {
-        View v = getLayoutInflater().inflate(R.layout.screen_orders, content, false);
-        LinearLayout container = v.findViewById(R.id.ll_orders_container);
-        container.removeAllViews();
-
-        TextView back = new TextView(this);
-        back.setText("← Thông tin CrypterFood");
-        back.setTextSize(18);
-        back.setTextColor(BLUE);
-        back.setPadding(0, 0, 0, 20);
-        back.setOnClickListener(x -> show(Screen.PROFILE));
-        container.addView(back);
-
-        for (Food f : foods.subList(0, 4)) {
-            container.addView(createFoodCard(f, container));
-        }
+        View v = getLayoutInflater().inflate(R.layout.screen_profile_detail, content, false);
+        v.findViewById(R.id.tv_profile_detail_back).setOnClickListener(x -> show(Screen.PROFILE));
         put(v);
     }
 

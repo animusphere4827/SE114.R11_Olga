@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/olga_background"
+    android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <TextView
+            android:id="@+id/tv_address_back"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:text="← Địa chỉ giao hàng"
+            android:textColor="@color/olga_blue"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Chọn một địa chỉ đã lưu để giao đơn hàng."
+            android:textColor="@color/olga_text_secondary"
+            android:textSize="14sp" />
+        <Button
+            android:id="@+id/btn_address_one"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_card"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="📍 12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM&#10;Trường ĐH Công Nghiệp"
+            android:textAllCaps="false"
+            android:textColor="@color/olga_text_primary"
+            android:textSize="15sp" />
+        <Button
+            android:id="@+id/btn_address_two"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="📍 227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM&#10;ĐH Khoa Học Tự Nhiên"
+            android:textAllCaps="false"
+            android:textColor="@color/olga_text_primary"
+            android:textSize="15sp" />
+        <Button
+            android:id="@+id/btn_address_three"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="📍 45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM&#10;Chung cư Cityland Park Hills"
+            android:textAllCaps="false"
+            android:textColor="@color/olga_text_primary"
+            android:textSize="15sp" />
+    </LinearLayout>
+</ScrollView>

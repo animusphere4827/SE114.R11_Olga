@@ -67,17 +67,21 @@
                 android:textSize="13sp" />
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:id="@+id/option_payment_wallet"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
                 android:layout_marginTop="8dp"
-                android:text="● Ví ZaloPay Sandbox (Khuyên dùng)"
+                android:text="● Ví điện tử (Khuyên dùng)"
                 android:textColor="@color/olga_blue"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:id="@+id/option_payment_cod"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
                 android:layout_marginTop="6dp"
                 android:text="○ Thanh toán khi nhận hàng (COD)"
                 android:textColor="@color/olga_text_primary"

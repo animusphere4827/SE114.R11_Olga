@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ShopeeFood Blue Palette -->
-    <color name="olga_blue">#085ECC</color>
-    <color name="olga_blue_dark">#0043A8</color>
-    <color name="olga_blue_light">#1A7BFF</color>
-    <color name="olga_sky">#E7F0FF</color>
+    <color name="olga_blue">#5B2A86</color>
+    <color name="olga_blue_dark">#3D1B5B</color>
+    <color name="olga_blue_light">#7E4BA3</color>
+    <color name="olga_sky">#F1E8F7</color>
     <color name="olga_sky_soft">#F0F6FF</color>
     <color name="olga_background">#F5F6F8</color>
 
