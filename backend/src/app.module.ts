@@ -12,6 +12,7 @@ import { FoodItemsModule } from './fooditems/fooditems.module';
 import { CartModule } from './cart/cart.module';
 import { ShippingInfoModule } from './shippinginfo/shippinginfo.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { CategoriesModule } from './categories/categories.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { NotificationsModule } from './notifications/notifications.module';
     FirebaseModule,
     UsersModule,
     FoodItemsModule,
+    CategoriesModule,
     CartModule,
     ShippingInfoModule,
     NotificationsModule,
