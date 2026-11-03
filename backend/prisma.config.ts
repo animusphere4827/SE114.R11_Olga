@@ -5,8 +5,12 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },
   datasource: {
-    // "prisma generate" không cần kết nối DB nên cho phép thiếu DATABASE_URL
-    // (ví dụ lúc npm install hay docker build). Migrate thì bắt buộc phải có.
-    url: process.env.DATABASE_URL ?? 'postgresql://placeholder@localhost:5432/placeholder',
+    // Migrate ưu tiên DIRECT_URL (Supabase session pooler, cổng 5432).
+    // Không có DIRECT_URL (chạy local) thì dùng DATABASE_URL như cũ.
+    // "prisma generate" không cần DB nên cho phép thiếu cả hai.
+    url:
+      process.env.DIRECT_URL ??
+      process.env.DATABASE_URL ??
+      'postgresql://placeholder@localhost:5432/placeholder',
   },
 });

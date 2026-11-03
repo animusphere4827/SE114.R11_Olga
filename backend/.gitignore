@@ -7,3 +7,6 @@ coverage/
 !.env.example
 # Prisma client sinh ra bằng "prisma generate"
 src/generated/
+
+# Dump dữ liệu local (có số điện thoại thật)
+seed.sql
