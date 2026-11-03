@@ -83,6 +83,7 @@ model food_items {
 
   @@index([category_id], map: "idx_food_items_category")
   @@index([restaurant_id], map: "idx_food_items_restaurant")
+  @@index([sold_amount(sort: Desc), food_item_id], map: "idx_food_items_sold")
 }
 
 model notifications {
@@ -147,6 +148,7 @@ model restaurants {
   food_items    food_items[]
   users         User            @relation(fields: [owner_user_id], references: [user_id], onUpdate: NoAction)
   shipping_info shipping_info[]
+  @@index([latitude, longitude], map: "idx_restaurants_location")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
