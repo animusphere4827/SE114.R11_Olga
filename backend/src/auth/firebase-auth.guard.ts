@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   Inject,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -27,7 +28,7 @@ export class FirebaseAuthGuard implements CanActivate {
     @Inject(FIREBASE_AUTH) private readonly auth: Auth,
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
-  ) {}
+  ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
@@ -46,10 +47,19 @@ export class FirebaseAuthGuard implements CanActivate {
     try {
       // checkRevoked = true: token của tài khoản đã bị thu hồi/khóa sẽ bị từ chối
       req.user = await this.auth.verifyIdToken(token, true);
-    } catch {
+    } catch (err) {
+      const code = (err as { code?: string }).code ?? '';
+      // Lỗi kết nối tới Firebase: không phải lỗi của token → 503 để app thử lại, không đăng xuất
+      if (
+        code === 'app/network-error' ||
+        code === 'app/network-timeout' ||
+        code === 'auth/internal-error'
+      ) {
+        throw new ServiceUnavailableException('Không kết nối được Firebase, vui lòng thử lại');
+      }
+      // Còn lại (hết hạn, sai chữ ký, bị thu hồi, tài khoản bị khóa...) → 401
       throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
     }
-
     req.dbUser = await this.findDbUser(req.user);
     return true;
   }
