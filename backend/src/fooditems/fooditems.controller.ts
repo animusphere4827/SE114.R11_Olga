@@ -1,8 +1,12 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { User } from '../generated/prisma/client';
+import { CurrentDbUser } from '../auth/current-db-user.decorator';
+import { Roles } from '../auth/roles.guard';
 import { RatingsService } from '../ratings/ratings.service';
 import { FoodItemsService } from './fooditems.service';
 import { Public } from '../auth/public.decorator';
+import { CreateFoodSchema, UpdateFoodSchema, parseBody } from './food-item.dto';
 
 @ApiTags('fooditems')
 @ApiBearerAuth()
@@ -16,6 +20,18 @@ export class FoodItemsController {
     @Get()
     list(@Query() q: Record<string, string>) {
         return this.foods.list(q);
+    }
+
+    @Roles('Owner')
+    @Post()
+    create(@CurrentDbUser() user: User, @Body() body: unknown) {
+        return this.foods.create(user, parseBody(CreateFoodSchema, body));
+    }
+
+    @Roles('Owner')
+    @Put(':id')
+    update(@CurrentDbUser() user: User, @Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
+        return this.foods.update(user, id, parseBody(UpdateFoodSchema, body));
     }
 
     // App gọi 3 route này KHÔNG gửi token nên để @Public().
