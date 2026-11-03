@@ -13,6 +13,8 @@ import { CartModule } from './cart/cart.module';
 import { ShippingInfoModule } from './shippinginfo/shippinginfo.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { CategoriesModule } from './categories/categories.module';
+import { StorageModule } from './storage/storage.module';
+import { ImagesModule } from './images/images.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { CategoriesModule } from './categories/categories.module';
     UsersModule,
     FoodItemsModule,
     CategoriesModule,
+    StorageModule,
+    ImagesModule,
     CartModule,
     ShippingInfoModule,
     NotificationsModule,

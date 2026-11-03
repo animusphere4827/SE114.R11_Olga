@@ -2,7 +2,9 @@
   "compilerOptions": {
     "module": "commonjs",
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": [
+      "ES2023"
+    ],
     "declaration": false,
     "removeComments": true,
     "emitDecoratorMetadata": true,
@@ -17,7 +19,15 @@
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["node", "jest"]
+    "types": [
+      "node",
+      "jest",
+      "multer"
+    ]
   },
-  "include": ["src", "test", "prisma.config.ts"]
+  "include": [
+    "src",
+    "test",
+    "prisma.config.ts"
+  ]
 }
