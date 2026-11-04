@@ -12,7 +12,7 @@ type CartLine = { restaurant_id: bigint; food_item_id: bigint; quantity: number 
  */
 @Injectable()
 export class CartService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /** GET cart: mọi giỏ của user, dạng List<CartItem> */
   async getAll(user: User) {
@@ -55,6 +55,7 @@ export class CartService {
 
   /** DELETE cart/item?foodItemId: bỏ một món khỏi giỏ (app mới dùng khi giảm về 0) */
   async removeItem(user: User, foodItemId: number) {
+    if (!Number.isInteger(foodItemId) || foodItemId <= 0) throw new BadRequestException('Thiếu foodItemId');
     await this.prisma.$executeRaw`
       DELETE FROM cart_items ci USING carts c
       WHERE ci.cart_id = c.cart_id AND c.user_id = ${user.user_id}
@@ -67,6 +68,7 @@ export class CartService {
 
   /** DELETE cart/ordered?restaurantId: xóa cả giỏ của một quán (cart_items tự xóa theo CASCADE) */
   async clear(user: User, restaurantId: number) {
+    if (!Number.isInteger(restaurantId) || restaurantId <= 0) throw new BadRequestException('Thiếu restaurantId');
     await this.prisma.carts.deleteMany({
       where: { user_id: user.user_id, restaurant_id: BigInt(restaurantId) },
     });
@@ -100,7 +102,7 @@ export class CartService {
       cart.orderDetails.push({ foodItem, amount: line.quantity });
       cart.totalAmount += foodItem.price * line.quantity;
     }
-    // App Kotlin cũ đọc nhầm khóa "to talAmount" (có dấu cách) nên trả thêm khóa đó
-    return [...carts.values()].map((c) => ({ ...c, 'to talAmount': c.totalAmount }));
+    // Làm tròn để tránh số lẻ kiểu 89999.99999 khi cộng giá
+    return [...carts.values()].map((c) => ({ ...c, totalAmount: Math.round(c.totalAmount) }));
   }
 }
