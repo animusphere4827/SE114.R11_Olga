@@ -7,32 +7,41 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 import java.util.concurrent.TimeUnit;
 
-/** Singleton khởi tạo Retrofit client, sử dụng API_BASE_URL từ BuildConfig */
+/** Singleton Retrofit client, kết nối đến Azure Backend, tích hợp AuthInterceptor & ErrorInterceptor */
 public final class ApiClient {
 
     private static ApiClient instance;
-    private final FoodApiService service;
+    private final Retrofit retrofit;
+    private final FoodApiService foodApiService;
+    private final CartApiService cartApiService;
+    private final OrderApiService orderApiService;
+    private final UserApiService userApiService;
 
     private ApiClient() {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        // Chỉ log body khi build debug
         logging.setLevel(BuildConfig.DEBUG
                 ? HttpLoggingInterceptor.Level.BODY
                 : HttpLoggingInterceptor.Level.NONE);
 
         OkHttpClient client = new OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(20, TimeUnit.SECONDS)
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
+                .writeTimeout(25, TimeUnit.SECONDS)
+                .addInterceptor(new AuthInterceptor())    // F03: Tự động gắn Bearer Token
+                .addInterceptor(new ErrorInterceptor())   // F03: Xử lý lỗi 401/403/500
                 .addInterceptor(logging)
                 .build();
 
-        Retrofit retrofit = new Retrofit.Builder()
-                .baseUrl(BuildConfig.API_BASE_URL)   // http://10.0.2.2:3000/ (debug)
+        retrofit = new Retrofit.Builder()
+                .baseUrl(BuildConfig.API_BASE_URL)
                 .client(client)
                 .addConverterFactory(GsonConverterFactory.create())
                 .build();
 
-        service = retrofit.create(FoodApiService.class);
+        foodApiService  = retrofit.create(FoodApiService.class);
+        cartApiService  = retrofit.create(CartApiService.class);
+        orderApiService = retrofit.create(OrderApiService.class);
+        userApiService  = retrofit.create(UserApiService.class);
     }
 
     public static synchronized ApiClient getInstance() {
@@ -40,7 +49,16 @@ public final class ApiClient {
         return instance;
     }
 
-    public FoodApiService getService() {
-        return service;
+    /** Gọi khi token thay đổi (đăng nhập / đăng xuất) để tạo lại Retrofit client mới */
+    public static synchronized void reset() {
+        instance = null;
     }
+
+    public FoodApiService getFoodApi()   { return foodApiService; }
+    public CartApiService getCartApi()   { return cartApiService; }
+    public OrderApiService getOrderApi() { return orderApiService; }
+    public UserApiService getUserApi()   { return userApiService; }
+
+    /** Giữ lại để tương thích ngược với code cũ */
+    public FoodApiService getService() { return foodApiService; }
 }
