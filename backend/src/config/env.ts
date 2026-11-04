@@ -13,6 +13,11 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default(''),
   SUPABASE_URL: z.string().url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  ZALOPAY_APP_ID: z.coerce.number().int().positive(),
+  ZALOPAY_KEY1: z.string().min(1),
+  ZALOPAY_KEY2: z.string().min(1),
+  ZALOPAY_ENDPOINT: z.string().url().default('https://sb-openapi.zalopay.vn/v2'),
+  ZALOPAY_CALLBACK_URL: z.string().url(),
 });
 
 export type Env = z.infer<typeof envSchema>;

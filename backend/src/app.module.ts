@@ -15,6 +15,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { CategoriesModule } from './categories/categories.module';
 import { StorageModule } from './storage/storage.module';
 import { ImagesModule } from './images/images.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { ImagesModule } from './images/images.module';
     CartModule,
     ShippingInfoModule,
     NotificationsModule,
+    PaymentsModule,
   ],
   controllers: [HealthController],
   providers: [
