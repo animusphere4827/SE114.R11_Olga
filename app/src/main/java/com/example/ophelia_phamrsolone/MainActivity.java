@@ -10,9 +10,11 @@ import com.bumptech.glide.Glide;
 import com.example.ophelia_phamrsolone.api.ApiClient;
 import com.example.ophelia_phamrsolone.api.AuthRequest;
 import com.example.ophelia_phamrsolone.api.AuthResponse;
+import com.example.ophelia_phamrsolone.api.ErrorInterceptor;
 import com.example.ophelia_phamrsolone.api.FoodDto;
 import com.example.ophelia_phamrsolone.api.OrderRequest;
 import com.example.ophelia_phamrsolone.api.OrderResponse;
+import com.example.ophelia_phamrsolone.api.TokenManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.text.NumberFormat;
 import java.util.*;
@@ -73,6 +75,15 @@ public final class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        // Khởi tạo TokenManager và lắng nghe sự kiện hết hạn token (401)
+        TokenManager.init(this);
+        ErrorInterceptor.setOnSessionExpiredListener(() -> {
+            toast("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.");
+            signedIn = false;
+            show(Screen.AUTH);
+        });
+
         content = findViewById(R.id.content_container);
         nav = findViewById(R.id.bottom_navigation);
 
@@ -649,15 +660,64 @@ public final class MainActivity extends AppCompatActivity {
         v.findViewById(R.id.tv_rating_back).setOnClickListener(x -> show(Screen.HOME));
 
         TextView tvTarget = v.findViewById(R.id.tv_rating_target);
-        if (order != null) tvTarget.setText(order.food.restaurant + "\n" + order.food.name);
+        if (order != null && order.food != null) {
+            tvTarget.setText(order.food.restaurant + "\n" + order.food.name);
+        }
 
-        TextView tvStars = v.findViewById(R.id.tv_rating_stars);
-        tvStars.setOnClickListener(x -> {
-            tvStars.setText("★ ★ ★ ★ ★");
-            toast("Đã chọn 5 sao! Cảm ơn bạn.");
-        });
+        TextView[] stars = new TextView[]{
+            v.findViewById(R.id.tv_star_1),
+            v.findViewById(R.id.tv_star_2),
+            v.findViewById(R.id.tv_star_3),
+            v.findViewById(R.id.tv_star_4),
+            v.findViewById(R.id.tv_star_5)
+        };
+        TextView tvHint = v.findViewById(R.id.tv_rating_hint);
+        EditText etComment = v.findViewById(R.id.et_rating_comment);
+
+        final int[] selectedRating = {5};
+        String[] labels = {
+            "Rất tệ \uD83D\uDE1E",
+            "Chưa hài lòng \uD83D\uDE41",
+            "Bình thường \uD83D\uDE10",
+            "Hài lòng \uD83D\uDE42",
+            "Tuyệt vời! Cảm ơn bạn \uD83D\uDE0D"
+        };
+        int goldColor = getColor(R.color.olga_gold);
+        int grayColor = getColor(R.color.olga_text_muted);
+
+        Runnable updateStars = () -> {
+            for (int i = 0; i < 5; i++) {
+                if (stars[i] == null) continue;
+                if (i < selectedRating[0]) {
+                    stars[i].setTextColor(goldColor);
+                    stars[i].setText("★");
+                } else {
+                    stars[i].setTextColor(grayColor);
+                    stars[i].setText("☆");
+                }
+            }
+            if (tvHint != null && selectedRating[0] >= 1 && selectedRating[0] <= 5) {
+                tvHint.setText(labels[selectedRating[0] - 1]);
+            }
+        };
+
+        for (int i = 0; i < 5; i++) {
+            if (stars[i] == null) continue;
+            final int starIndex = i + 1;
+            stars[i].setOnClickListener(x -> {
+                selectedRating[0] = starIndex;
+                x.animate().scaleX(1.35f).scaleY(1.35f).setDuration(120).withEndAction(() -> {
+                    x.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start();
+                }).start();
+                updateStars.run();
+                toast("Đã chọn " + starIndex + " sao!");
+            });
+        }
+        updateStars.run();
+
         v.findViewById(R.id.btn_rating_submit).setOnClickListener(x -> {
-            toast("Cảm ơn bạn đã gửi đánh giá cho CrypterFood!");
+            String comment = etComment != null ? etComment.getText().toString().trim() : "";
+            toast("Cảm ơn bạn đã gửi đánh giá " + selectedRating[0] + " sao cho CrypterFood!");
             show(Screen.HOME);
         });
         put(v);

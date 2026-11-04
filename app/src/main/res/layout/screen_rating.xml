@@ -48,15 +48,69 @@
                 android:textColor="@color/olga_text_secondary"
                 android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/tv_rating_stars"
+            <LinearLayout
+                android:id="@+id/layout_rating_stars"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="★ ★ ★ ★ ★"
+                android:orientation="horizontal"
+                android:gravity="center">
+
+                <TextView
+                    android:id="@+id/tv_star_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="6dp"
+                    android:text="★"
+                    android:textColor="@color/olga_gold"
+                    android:textSize="36sp" />
+
+                <TextView
+                    android:id="@+id/tv_star_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="6dp"
+                    android:text="★"
+                    android:textColor="@color/olga_gold"
+                    android:textSize="36sp" />
+
+                <TextView
+                    android:id="@+id/tv_star_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="6dp"
+                    android:text="★"
+                    android:textColor="@color/olga_gold"
+                    android:textSize="36sp" />
+
+                <TextView
+                    android:id="@+id/tv_star_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="6dp"
+                    android:text="★"
+                    android:textColor="@color/olga_gold"
+                    android:textSize="36sp" />
+
+                <TextView
+                    android:id="@+id/tv_star_5"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="6dp"
+                    android:text="★"
+                    android:textColor="@color/olga_gold"
+                    android:textSize="36sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_rating_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Tuyệt vời! Cảm ơn bạn 😍"
                 android:textColor="@color/olga_gold"
-                android:textSize="36sp"
-                android:letterSpacing="0.2" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/et_rating_comment"
