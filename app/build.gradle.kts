@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services)
 }
 
 val localProps = Properties().apply {
@@ -23,10 +24,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
-        debug { buildConfigField("String", "API_BASE_URL", "\"${configValue("API_BASE_URL_DEBUG", "http://10.0.2.2:3000/")}\"") }
+        debug {
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"${configValue("API_BASE_URL_DEBUG", "https://olga-effrexdwfeh4gbc5.southeastasia-01.azurewebsites.net/api/")}\""
+            )
+        }
         release {
             optimization { enable = true }
-            buildConfigField("String", "API_BASE_URL", "\"${configValue("API_BASE_URL_RELEASE", "https://example.invalid/")}\"")
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"${configValue("API_BASE_URL_RELEASE", "https://olga-effrexdwfeh4gbc5.southeastasia-01.azurewebsites.net/api/")}\""
+            )
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_11; targetCompatibility = JavaVersion.VERSION_11 }
@@ -38,11 +49,18 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("com.google.android.material:material:1.13.0")
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // Firebase BoM & SDK (Auth & Messaging)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.messaging)
+
     // Retrofit – gọi REST API
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     // OkHttp logging
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
