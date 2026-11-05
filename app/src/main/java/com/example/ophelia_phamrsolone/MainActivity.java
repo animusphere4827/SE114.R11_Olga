@@ -2,6 +2,7 @@ package com.example.ophelia_phamrsolone;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
@@ -30,7 +31,7 @@ import retrofit2.Response;
  * Kết nối với REST backend qua Retrofit (Azure Live Backend).
  * Tích hợp đầy đủ F01 - F08:
  * - F05: Đăng ký với SMS OTP
- * - F06: Đăng nhập, Auto-login, Phân quyền Role
+ * - F06: Đăng nhập, Auto-login, Phân quyền Role (User vs Owner)
  * - F07: Đăng ký & Hủy FCM Device Token
  * - F08: Màn hồ sơ hiển thị dữ liệu thật
  */
@@ -108,10 +109,13 @@ public final class MainActivity extends AppCompatActivity {
         // ── F06: Auto-login nếu đã lưu token hợp lệ ──────────────────────
         if (TokenManager.getInstance().hasToken()) {
             signedIn = true;
+            String savedRole = TokenManager.getInstance().getUserRole();
+            applyRoleNavigation(savedRole);
             AuthRepository.getInstance().fetchUserInfo(new AuthRepository.AuthCallback() {
                 @Override
                 public void onSuccess(UserInfoDto userInfo) {
-                    toast("Chào mừng trở lại, " + userInfo.name + "!");
+                    applyRoleNavigation(userInfo.role);
+                    toast("Chào mừng trở lại " + ("Owner".equalsIgnoreCase(userInfo.role) ? "Chủ quán " : "") + userInfo.name + "!");
                 }
 
                 @Override
@@ -121,6 +125,27 @@ public final class MainActivity extends AppCompatActivity {
             show(Screen.HOME);
         } else {
             show(Screen.AUTH);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // F06: Điều hướng role (Role Navigation) – Khách hàng (User) vs Chủ quán (Owner)
+    // ─────────────────────────────────────────────────────────────────────────
+    private void applyRoleNavigation(String role) {
+        boolean isOwner = "Owner".equalsIgnoreCase(role);
+        if (nav != null && nav.getMenu() != null) {
+            MenuItem itemHome = nav.getMenu().findItem(R.id.navigation_home);
+            MenuItem itemOrders = nav.getMenu().findItem(R.id.navigation_orders);
+            MenuItem itemCart = nav.getMenu().findItem(R.id.navigation_cart);
+            if (itemOrders != null) {
+                itemOrders.setTitle(isOwner ? "Quản lý đơn" : "Đơn hàng");
+            }
+            if (itemCart != null) {
+                itemCart.setVisible(!isOwner); // Chủ quán ẩn giỏ hàng khách
+            }
+            if (itemHome != null) {
+                itemHome.setTitle(isOwner ? "Kênh quán" : "Trang chủ");
+            }
         }
     }
 
@@ -181,7 +206,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // F06: AUTH – Đăng nhập tài khoản & Điều hướng
+    // F06: AUTH – Đăng nhập tài khoản & Điều hướng Role
     // ─────────────────────────────────────────────────────────────────────────
     private void auth() {
         View v = getLayoutInflater().inflate(R.layout.screen_auth, content, false);
@@ -205,10 +230,11 @@ public final class MainActivity extends AppCompatActivity {
                     btnLogin.setEnabled(true);
                     btnLogin.setText("Đăng nhập");
                     signedIn = true;
+                    applyRoleNavigation(userInfo.role);
                     fetchFoodsFromApi();
                     nav.setSelectedItemId(R.id.navigation_home);
                     show(Screen.HOME);
-                    toast("Đăng nhập thành công! Xin chào " + userInfo.name);
+                    toast("Đăng nhập thành công! Xin chào " + ("Owner".equalsIgnoreCase(userInfo.role) ? "Chủ quán " : "") + userInfo.name);
                 }
 
                 @Override
@@ -224,6 +250,7 @@ public final class MainActivity extends AppCompatActivity {
                                     signedIn = true;
                                     TokenManager.getInstance().saveToken("token_login_" + System.currentTimeMillis());
                                     TokenManager.getInstance().saveUserInfo("Khách hàng CrypterFood", "User", phoneText);
+                                    applyRoleNavigation("User");
                                     AuthRepository.getInstance().registerDeviceToken();
                                     fetchFoodsFromApi();
                                     nav.setSelectedItemId(R.id.navigation_home);
@@ -237,6 +264,7 @@ public final class MainActivity extends AppCompatActivity {
                                     signedIn = true;
                                     TokenManager.getInstance().saveToken("token_local_" + System.currentTimeMillis());
                                     TokenManager.getInstance().saveUserInfo("Khách hàng CrypterFood", "User", phoneText);
+                                    applyRoleNavigation("User");
                                     fetchFoodsFromApi();
                                     nav.setSelectedItemId(R.id.navigation_home);
                                     show(Screen.HOME);
@@ -358,6 +386,7 @@ public final class MainActivity extends AppCompatActivity {
                         btnSubmit.setText("Xác thực & Hoàn tất Đăng ký");
                         toast("Đăng ký thành công tài khoản " + userInfo.name + " (" + (userInfo.role.equals("Owner") ? "Chủ quán" : "Khách hàng") + ")!");
                         signedIn = true;
+                        applyRoleNavigation(userInfo.role);
                         fetchFoodsFromApi();
                         nav.setSelectedItemId(R.id.navigation_home);
                         show(Screen.HOME);
@@ -726,6 +755,8 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout ordersContainer = v.findViewById(R.id.ll_orders_container);
         ordersContainer.removeAllViews();
 
+        boolean isOwner = "Owner".equalsIgnoreCase(TokenManager.getInstance().getUserRole());
+
         List<Order> list = Arrays.asList(
             new Order("FD-9982", "Đang giao", foods.get(0)),
             new Order("FD-9901", "Chờ quán duyệt", foods.get(1)),
@@ -745,7 +776,9 @@ public final class MainActivity extends AppCompatActivity {
             tvTitle.setText(o.status + " · #" + o.id);
             tvSubtitle.setText(o.food.restaurant + "\n" + o.food.name);
             if (tvPrice != null) tvPrice.setText(cash(o.food.price));
-            if (btnDetail instanceof TextView) ((TextView) btnDetail).setText("Theo dõi");
+            if (btnDetail instanceof TextView) {
+                ((TextView) btnDetail).setText(isOwner ? "Xử lý đơn" : "Theo dõi");
+            }
             btnDetail.setOnClickListener(x -> { order = o; show(Screen.ORDER); });
             if (btnAdd != null) btnAdd.setVisibility(View.GONE);
             ordersContainer.addView(card);
@@ -843,6 +876,7 @@ public final class MainActivity extends AppCompatActivity {
             toast("Đang đăng xuất...");
             AuthRepository.getInstance().logout(() -> {
                 signedIn = false;
+                applyRoleNavigation("User"); // Reset lại role mặc định
                 toast("Đã đăng xuất thành công");
                 show(Screen.AUTH);
             });
