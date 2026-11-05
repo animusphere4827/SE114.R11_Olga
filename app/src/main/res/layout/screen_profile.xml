@@ -11,7 +11,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- User Info Card -->
+        <!-- User Info Card (Dữ liệu thật từ TokenManager / API) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -21,6 +21,7 @@
             android:gravity="center_horizontal">
 
             <TextView
+                android:id="@+id/tv_profile_avatar"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="🧑‍🍳"
@@ -31,16 +32,26 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Nguyễn Phước"
+                android:text="Người dùng CrypterFood"
                 android:textColor="@color/olga_text_primary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tv_profile_phone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Thành viên CrypterFood Kim Cương 💎"
+                android:text="0987654321"
+                android:textColor="@color/olga_text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tv_profile_role"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Thành viên CrypterFood 💎"
                 android:textColor="@color/olga_blue"
                 android:textSize="13sp"
                 android:textStyle="bold" />

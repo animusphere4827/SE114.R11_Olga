@@ -1,5 +1,6 @@
 package com.example.ophelia_phamrsolone.api;
 
+import com.example.ophelia_phamrsolone.api.dto.DeviceTokenRequestDto;
 import com.example.ophelia_phamrsolone.api.dto.RegisterUserRequestDto;
 import com.example.ophelia_phamrsolone.api.dto.UserInfoDto;
 import retrofit2.Call;
@@ -24,7 +25,7 @@ public interface UserApiService {
 
     /** Đăng ký FCM device token: POST /api/users/device-token */
     @POST("users/device-token")
-    Call<Void> addDeviceToken(@Body Object body);
+    Call<Void> addDeviceToken(@Body DeviceTokenRequestDto body);
 
     /** Xóa FCM device token khi đăng xuất: DELETE /api/users/device-token */
     @DELETE("users/device-token")

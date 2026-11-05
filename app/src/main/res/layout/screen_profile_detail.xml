@@ -26,19 +26,30 @@
             android:orientation="vertical"
             android:padding="20dp">
             <TextView
+                android:id="@+id/tv_profile_detail_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🧑‍🍳 Nguyễn Phước"
+                android:text="🧑‍🍳 Người dùng CrypterFood"
                 android:textColor="@color/olga_text_primary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
             <TextView
+                android:id="@+id/tv_profile_detail_phone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="0987654321"
+                android:textColor="@color/olga_text_secondary"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/tv_profile_detail_role"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="Thành viên CrypterFood Kim Cương"
                 android:textColor="@color/olga_blue"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
         </LinearLayout>
         <TextView
             android:layout_width="match_parent"
@@ -55,9 +66,9 @@
             android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="8dp">
-            <TextView android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:text="📍 Địa chỉ giao hàng  ›" android:textColor="@color/olga_text_primary" android:textSize="15sp"/>
-            <TextView android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:text="🎟️ Voucher của tôi  ›" android:textColor="@color/olga_text_primary" android:textSize="15sp"/>
-            <TextView android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:text="🔔 Cài đặt thông báo  ›" android:textColor="@color/olga_text_primary" android:textSize="15sp"/>
+            <TextView android:id="@+id/detail_menu_address" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:text="📍 Địa chỉ giao hàng  ›" android:textColor="@color/olga_text_primary" android:textSize="15sp"/>
+            <TextView android:id="@+id/detail_menu_vouchers" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:text="🎟️ Voucher của tôi  ›" android:textColor="@color/olga_text_primary" android:textSize="15sp"/>
+            <TextView android:id="@+id/detail_menu_notifications" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:text="🔔 Cài đặt thông báo  ›" android:textColor="@color/olga_text_primary" android:textSize="15sp"/>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
