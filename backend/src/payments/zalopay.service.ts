@@ -7,12 +7,14 @@ import { createHmac } from 'node:crypto';
 import type { User } from '../generated/prisma/client';
 import { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class ZaloPayService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly config: ConfigService<Env, true>,
+        private readonly notifications: NotificationsService,
     ) { }
 
     private hmac(key: string, data: string) {
@@ -89,5 +91,37 @@ export class ZaloPayService {
             zpTransToken: data.zp_trans_token,
             orderUrl: data.order_url,
         };
+    }
+    /** B11: ZaloPay gọi về khi khách trả xong. Luôn trả 200, kết quả nằm ở return_code. */
+    async handleCallback(body: { data?: string; mac?: string }) {
+        const key2 = this.config.get('ZALOPAY_KEY2', { infer: true });
+        if (!body?.data || !body.mac || this.hmac(key2, body.data) !== body.mac) {
+            return { return_code: -1, return_message: 'mac not equal' };
+        }
+        try {
+            const data = JSON.parse(body.data) as { app_trans_id: string; amount: number };
+            const payment = await this.prisma.payments.findFirst({
+                where: { provider_transaction_id: data.app_trans_id },
+                include: { shipping_info: true },
+            });
+            if (!payment) return { return_code: 0, return_message: 'order not found' };
+            // ZaloPay có thể gọi lại nhiều lần, đã xử lý thì báo thành công luôn
+            if (payment.status === 'Succeeded') return { return_code: 1, return_message: 'success' };
+            if (Math.round(Number(payment.amount)) !== Number(data.amount)) {
+                return { return_code: 2, return_message: 'amount mismatch' };
+            }
+            await this.prisma.payments.update({
+                where: { payment_id: payment.payment_id },
+                data: { status: 'Succeeded', paid_at: new Date() },
+            });
+            await this.notifications.notify(
+                payment.shipping_info.user_id,
+                'Thanh toán thành công',
+                `Đơn #${payment.shipping_info_id} đã thanh toán qua ZaloPay`,
+            );
+            return { return_code: 1, return_message: 'success' };
+        } catch {
+            return { return_code: 0, return_message: 'server error' }; // 0 = ZaloPay sẽ gọi lại
+        }
     }
 }
