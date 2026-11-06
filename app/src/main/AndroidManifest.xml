@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- F10: Quyền truy cập vị trí người dùng (FusedLocationProviderClient) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <!--
         allowBackup=false: không cho Android sao lưu dữ liệu app (token, cache) lên cloud/thiết bị khác.
         networkSecurityConfig: bản release chặn HTTP thường; bản debug được ghi đè ở src/debug.

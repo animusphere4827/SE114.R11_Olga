@@ -22,14 +22,39 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Chọn một địa chỉ đã lưu để giao đơn hàng."
+            android:text="Chọn vị trí hiện tại của bạn hoặc một địa chỉ đã lưu để giao đơn hàng nhanh nhất."
             android:textColor="@color/olga_text_secondary"
             android:textSize="14sp" />
+
+        <!-- F10: Nút định vị vị trí hiện tại bằng FusedLocation GPS -->
+        <Button
+            android:id="@+id/btn_address_current_location"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_button_primary"
+            android:gravity="center"
+            android:padding="14dp"
+            android:text="📡 Định vị vị trí hiện tại của tôi (GPS)"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Hoặc chọn địa chỉ gợi ý:"
+            android:textColor="@color/olga_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
         <Button
             android:id="@+id/btn_address_one"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="10dp"
             android:background="@drawable/bg_card"
             android:gravity="start|center_vertical"
             android:padding="16dp"

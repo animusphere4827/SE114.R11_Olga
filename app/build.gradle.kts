@@ -50,6 +50,9 @@ dependencies {
     implementation("com.google.android.material:material:1.13.0")
     implementation("com.github.bumptech.glide:glide:4.16.0")
 
+    // Google Play Services Location (F10 - Quyền vị trí & FusedLocation)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
     // Firebase BoM & SDK (Auth & Messaging)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

@@ -5,7 +5,9 @@ import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.*;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.example.ophelia_phamrsolone.api.ApiClient;
@@ -18,6 +20,7 @@ import com.example.ophelia_phamrsolone.api.OrderResponse;
 import com.example.ophelia_phamrsolone.api.TokenManager;
 import com.example.ophelia_phamrsolone.api.dto.UserInfoDto;
 import com.example.ophelia_phamrsolone.repository.AuthRepository;
+import com.example.ophelia_phamrsolone.util.LocationHelper;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseUser;
 import java.text.NumberFormat;
@@ -123,6 +126,11 @@ public final class MainActivity extends AppCompatActivity {
             });
             fetchFoodsFromApi();
             show(Screen.HOME);
+
+            // F10: Tự động lấy vị trí hiện tại nếu đã có quyền
+            if (LocationHelper.hasLocationPermission(this)) {
+                fetchLocationFromGps(false);
+            }
         } else {
             show(Screen.AUTH);
         }
@@ -145,6 +153,52 @@ public final class MainActivity extends AppCompatActivity {
             }
             if (itemHome != null) {
                 itemHome.setTitle(isOwner ? "Kênh quán" : "Trang chủ");
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // F10: Lấy vị trí thực tế bằng GPS FusedLocationProviderClient
+    // ─────────────────────────────────────────────────────────────────────────
+    private void fetchLocationFromGps(boolean showToast) {
+        if (!LocationHelper.hasLocationPermission(this)) {
+            LocationHelper.requestLocationPermission(this);
+            return;
+        }
+
+        if (showToast) toast("📡 Đang xác định tọa độ GPS qua FusedLocation...");
+        LocationHelper.fetchCurrentLocation(this, new LocationHelper.LocationResultCallback() {
+            @Override
+            public void onLocationFound(String foundAddress, double lat, double lng) {
+                address = foundAddress;
+                if (showToast) toast("📍 Đã cập nhật vị trí GPS: " + foundAddress);
+                if (screen == Screen.HOME) {
+                    View v = content.getChildAt(0);
+                    if (v != null) {
+                        TextView tv = v.findViewById(R.id.tv_home_address);
+                        if (tv != null) tv.setText(address + " ▼");
+                    }
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                if (showToast) toast("⚠️ " + errorMessage);
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == LocationHelper.LOCATION_PERMISSION_REQUEST_CODE) {
+            // Android may grant approximate location while fine location is denied.
+            // LocationHelper supports either permission, so query the effective state.
+            if (LocationHelper.hasLocationPermission(this)) {
+                toast("✅ Đã cấp quyền vị trí!");
+                fetchLocationFromGps(true);
+            } else {
+                toast("Bạn đã từ chối quyền vị trí. CrypterFood dùng địa chỉ mặc định.");
             }
         }
     }
