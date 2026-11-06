@@ -675,45 +675,96 @@ public final class MainActivity extends AppCompatActivity {
         btnDetail.setOnClickListener(v -> {
             selected = f;
             detailQuantity = 1;
+            detailSelectedSize = "Vừa";
             show(Screen.FOOD);
         });
+
         btnAdd.setOnClickListener(v -> {
-            cart.add(new Line(f, 1, ""));
+            cart.add(new Line(f, 1, "", "Vừa", f.price));
             toast("Đã thêm " + f.name + " vào giỏ CrypterFood!");
         });
         return card;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // F11: SEARCH – Tìm kiếm món ăn chuyên sâu theo từ khóa & danh mục
+    // ─────────────────────────────────────────────────────────────────────────
     private void search(String initial) {
         screen = Screen.SEARCH;
         View v = getLayoutInflater().inflate(R.layout.screen_home, content, false);
         EditText etSearch = v.findViewById(R.id.et_home_search);
         View btnSearch = v.findViewById(R.id.btn_home_search);
         LinearLayout foodContainer = v.findViewById(R.id.ll_home_food_container);
+        TextView tvSectionTitle = v.findViewById(R.id.tv_home_section_title);
 
         etSearch.setText(initial);
-        btnSearch.setOnClickListener(x -> search(etSearch.getText().toString()));
+        etSearch.requestFocus();
+
+        btnSearch.setOnClickListener(x -> search(etSearch.getText().toString().trim()));
+        etSearch.setOnEditorActionListener((textView, actionId, keyEvent) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                search(etSearch.getText().toString().trim());
+                return true;
+            }
+            return false;
+        });
 
         foodContainer.removeAllViews();
-        String key = initial.toLowerCase(Locale.ROOT);
+        String key = initial.toLowerCase(Locale.ROOT).trim();
         int matched = 0;
+
         for (Food f : foods) {
-            if (key.isEmpty() || f.name.toLowerCase(Locale.ROOT).contains(key)
-                    || f.restaurant.toLowerCase(Locale.ROOT).contains(key)) {
+            boolean matches = key.isEmpty()
+                    || f.name.toLowerCase(Locale.ROOT).contains(key)
+                    || f.restaurant.toLowerCase(Locale.ROOT).contains(key)
+                    || f.category.toLowerCase(Locale.ROOT).contains(key);
+
+            if (matches) {
                 foodContainer.addView(createFoodCard(f, foodContainer));
                 matched++;
             }
         }
+
+        if (tvSectionTitle != null) {
+            tvSectionTitle.setText(key.isEmpty()
+                    ? "Tất cả món ngon CrypterFood (" + foods.size() + " món)"
+                    : "🔍 Tìm thấy " + matched + " món phù hợp với \"" + initial + "\"");
+        }
+
         if (matched == 0) {
+            LinearLayout emptyLayout = new LinearLayout(this);
+            emptyLayout.setOrientation(LinearLayout.VERTICAL);
+            emptyLayout.setGravity(android.view.Gravity.CENTER);
+            emptyLayout.setPadding(40, 60, 40, 60);
+
             TextView empty = new TextView(this);
             empty.setText("🔍 Không tìm thấy món nào phù hợp với \"" + initial + "\"");
-            empty.setPadding(30, 40, 30, 40);
+            empty.setTextSize(15);
+            empty.setGravity(android.view.Gravity.CENTER);
             empty.setTextColor(Color.GRAY);
-            foodContainer.addView(empty);
+
+            Button btnReset = new Button(this);
+            btnReset.setText("Xem tất cả món ngon");
+            btnReset.setBackgroundResource(R.drawable.bg_button_primary);
+            btnReset.setTextColor(Color.WHITE);
+            btnReset.setPadding(30, 10, 30, 10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = 20;
+            btnReset.setLayoutParams(lp);
+            btnReset.setOnClickListener(btnV -> show(Screen.HOME));
+
+            emptyLayout.addView(empty);
+            emptyLayout.addView(btnReset);
+            foodContainer.addView(emptyLayout);
         }
+
         put(v);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // F12: FOOD DETAIL – Màn hình chi tiết món (Ảnh, Size, Số lượng, Ghi chú)
+    // ─────────────────────────────────────────────────────────────────────────
     private void food() {
         if (selected == null) { show(Screen.HOME); return; }
         View v = getLayoutInflater().inflate(R.layout.screen_food_detail, content, false);
