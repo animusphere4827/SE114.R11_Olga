@@ -260,7 +260,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private int subtotal() {
         int n = 0;
-        for (Line l : cart) n += l.food.price * l.quantity;
+        for (Line l : cart) n += l.itemPrice * l.quantity;
         return n;
     }
 
@@ -485,16 +485,20 @@ public final class MainActivity extends AppCompatActivity {
                                 remote.add(new Food(
                                         dto.id != null ? dto.id : "remote-" + UUID.randomUUID(),
                                         dto.emoji != null ? dto.emoji : "🍽️",
-                                        dto.restaurant != null ? dto.restaurant : "",
+                                        dto.restaurant != null ? dto.restaurant : "Nhà hàng đối tác",
                                         dto.name != null ? dto.name : "",
                                         dto.price,
                                         dto.rating != null ? dto.rating : "5.0",
-                                        0,           // không dùng drawable khi có URL từ server
-                                        dto.imageUrl
+                                        0,
+                                        dto.imageUrl,
+                                        "Món ngon",
+                                        1.0,
+                                        999,
+                                        5.0f,
+                                        "Món ăn đặc sản được chế biến với công thức bí truyền."
                                 ));
                             }
                             foods = remote;
-                            // Nếu đang ở màn HOME thì cập nhật lại giao diện
                             if (screen == Screen.HOME) show(Screen.HOME);
                             toast("✅ Đã tải " + remote.size() + " món từ server");
                         }
@@ -534,8 +538,17 @@ public final class MainActivity extends AppCompatActivity {
             });
         }
 
-        btnSearch.setOnClickListener(x -> search(etSearch.getText().toString()));
+        // F11: Tìm kiếm món
+        btnSearch.setOnClickListener(x -> search(etSearch.getText().toString().trim()));
+        etSearch.setOnEditorActionListener((textView, actionId, keyEvent) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                search(etSearch.getText().toString().trim());
+                return true;
+            }
+            return false;
+        });
 
+        // Danh mục nhanh
         v.findViewById(R.id.cat_rice).setOnClickListener(x -> search("Cơm"));
         v.findViewById(R.id.cat_drink).setOnClickListener(x -> search("Trà"));
         v.findViewById(R.id.cat_fastfood).setOnClickListener(x -> search("Burger"));
@@ -656,7 +669,7 @@ public final class MainActivity extends AppCompatActivity {
         View btnAdd = card.findViewById(R.id.btn_food_add);
 
         tvTitle.setText(f.name);
-        tvSubtitle.setText("· " + f.restaurant + " · 1.2km (15p)");
+        tvSubtitle.setText("· " + f.restaurant + " · " + f.distance + "km (15p) · Đã bán " + f.soldCount);
         if (tvPrice != null) tvPrice.setText(cash(f.price));
 
         if (ivThumb != null) {
@@ -774,6 +787,7 @@ public final class MainActivity extends AppCompatActivity {
         TextView tvName = v.findViewById(R.id.tv_detail_name);
         TextView tvRestaurant = v.findViewById(R.id.tv_detail_restaurant);
         TextView tvPrice = v.findViewById(R.id.tv_detail_price);
+        TextView tvDesc = v.findViewById(R.id.tv_detail_desc);
         TextView tvTotalBottom = v.findViewById(R.id.tv_detail_total_bottom);
         TextView tvQty = v.findViewById(R.id.tv_detail_qty);
         View btnMinus = v.findViewById(R.id.btn_detail_minus);
@@ -781,9 +795,14 @@ public final class MainActivity extends AppCompatActivity {
         EditText etNote = v.findViewById(R.id.et_detail_note);
         Button btnAdd = v.findViewById(R.id.btn_detail_add_to_cart);
 
+        Button btnSizeRegular = v.findViewById(R.id.btn_detail_size_regular);
+        Button btnSizeLarge = v.findViewById(R.id.btn_detail_size_large);
+
         tvName.setText(selected.name);
-        tvRestaurant.setText(selected.restaurant + " · ★ " + selected.rating + " (500+ đánh giá)");
-        tvPrice.setText(cash(selected.price));
+        tvRestaurant.setText("🏪 " + selected.restaurant + " · ★ " + selected.rating + " (" + selected.distance + "km · 15p)");
+        if (tvDesc != null && selected.description != null) {
+            tvDesc.setText(selected.description);
+        }
 
         if (ivDetail != null) {
             ivDetail.setContentDescription("Ảnh món " + selected.name);
@@ -795,25 +814,70 @@ public final class MainActivity extends AppCompatActivity {
         }
 
         detailQuantity = 1;
+        detailSelectedSize = "Vừa";
+
         Runnable updateTotal = () -> {
+            int extra = "Lớn".equals(detailSelectedSize) ? 10000 : 0;
+            int singlePrice = selected.price + extra;
+            int totalPrice = singlePrice * detailQuantity;
+
+            tvPrice.setText(cash(singlePrice));
             tvQty.setText(String.valueOf(detailQuantity));
-            tvTotalBottom.setText(cash(selected.price * detailQuantity));
-            btnAdd.setText("Thêm vào giỏ hàng (" + detailQuantity + ")");
+            tvTotalBottom.setText(cash(totalPrice));
+            btnAdd.setText("Thêm vào giỏ hàng (" + detailQuantity + " món - " + cash(totalPrice) + ")");
+
+            if (btnSizeRegular != null && btnSizeLarge != null) {
+                boolean isRegular = "Vừa".equals(detailSelectedSize);
+                btnSizeRegular.setBackgroundResource(isRegular ? R.drawable.bg_button_primary : R.drawable.bg_input);
+                btnSizeRegular.setTextColor(getColor(isRegular ? R.color.white : R.color.olga_text_primary));
+
+                btnSizeLarge.setBackgroundResource(!isRegular ? R.drawable.bg_button_primary : R.drawable.bg_input);
+                btnSizeLarge.setTextColor(getColor(!isRegular ? R.color.white : R.color.olga_text_primary));
+            }
         };
+
+        if (btnSizeRegular != null) {
+            btnSizeRegular.setOnClickListener(x -> {
+                detailSelectedSize = "Vừa";
+                updateTotal.run();
+            });
+        }
+
+        if (btnSizeLarge != null) {
+            btnSizeLarge.setOnClickListener(x -> {
+                detailSelectedSize = "Lớn";
+                updateTotal.run();
+            });
+        }
+
         updateTotal.run();
 
-        btnMinus.setOnClickListener(x -> { if (detailQuantity > 1) { detailQuantity--; updateTotal.run(); } });
-        btnPlus.setOnClickListener(x -> { detailQuantity++; updateTotal.run(); });
+        btnMinus.setOnClickListener(x -> {
+            if (detailQuantity > 1) {
+                detailQuantity--;
+                updateTotal.run();
+            }
+        });
+        btnPlus.setOnClickListener(x -> {
+            detailQuantity++;
+            updateTotal.run();
+        });
 
         btnAdd.setOnClickListener(x -> {
-            cart.add(new Line(selected, detailQuantity, etNote.getText().toString()));
-            toast("Đã thêm " + detailQuantity + "x " + selected.name + " vào giỏ CrypterFood!");
+            int extra = "Lớn".equals(detailSelectedSize) ? 10000 : 0;
+            int singlePrice = selected.price + extra;
+            String noteText = etNote.getText().toString().trim();
+            cart.add(new Line(selected, detailQuantity, noteText, detailSelectedSize, singlePrice));
+            toast("Đã thêm " + detailQuantity + "x " + selected.name + " (" + detailSelectedSize + ") vào giỏ!");
             nav.setSelectedItemId(R.id.navigation_cart);
             show(Screen.CART);
         });
         put(v);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // F13: CART – Giỏ hàng nhóm theo nhà hàng (Grouped by Restaurant)
+    // ─────────────────────────────────────────────────────────────────────────
     private void cart() {
         View v = getLayoutInflater().inflate(R.layout.screen_cart, content, false);
         TextView tvTitle = v.findViewById(R.id.tv_cart_title);
@@ -833,23 +897,88 @@ public final class MainActivity extends AppCompatActivity {
         } else {
             tvEmpty.setVisibility(View.GONE);
             llSummary.setVisibility(View.VISIBLE);
-            for (Line l : new ArrayList<>(cart)) {
-                View row = getLayoutInflater().inflate(R.layout.item_cart_line, itemsContainer, false);
-                TextView tvEmoji = row.findViewById(R.id.tv_cart_item_emoji);
-                TextView tvItemTitle = row.findViewById(R.id.tv_cart_item_title);
-                TextView tvItemPrice = row.findViewById(R.id.tv_cart_item_price);
-                Button btnDelete = row.findViewById(R.id.btn_cart_item_delete);
 
-                tvEmoji.setText(l.food.emoji);
-                tvItemTitle.setText(l.quantity + "x " + l.food.name);
-                tvItemPrice.setText(cash(l.food.price * l.quantity));
-                btnDelete.setOnClickListener(x -> { cart.remove(l); show(Screen.CART); });
-                itemsContainer.addView(row);
+            // F13: Gom nhóm các món trong giỏ theo từng nhà hàng (Restaurant Grouping)
+            Map<String, List<Line>> groupedByRestaurant = new LinkedHashMap<>();
+            for (Line l : cart) {
+                String restaurantName = l.food.restaurant;
+                if (!groupedByRestaurant.containsKey(restaurantName)) {
+                    groupedByRestaurant.put(restaurantName, new ArrayList<>());
+                }
+                groupedByRestaurant.get(restaurantName).add(l);
             }
+
+            // Hiển thị mỗi nhà hàng thành một Card độc lập
+            for (Map.Entry<String, List<Line>> entry : groupedByRestaurant.entrySet()) {
+                String restaurantName = entry.getKey();
+                List<Line> restaurantItems = entry.getValue();
+
+                View groupView = getLayoutInflater().inflate(R.layout.item_cart_restaurant_group, itemsContainer, false);
+                TextView tvGroupName = groupView.findViewById(R.id.tv_cart_group_restaurant_name);
+                TextView tvGroupSubtotal = groupView.findViewById(R.id.tv_cart_group_subtotal);
+                LinearLayout groupItemsContainer = groupView.findViewById(R.id.ll_cart_group_items_container);
+
+                tvGroupName.setText(restaurantName);
+                int groupTotal = 0;
+
+                for (Line l : restaurantItems) {
+                    groupTotal += l.itemPrice * l.quantity;
+
+                    View row = getLayoutInflater().inflate(R.layout.item_cart_line, groupItemsContainer, false);
+                    TextView tvEmoji = row.findViewById(R.id.tv_cart_item_emoji);
+                    TextView tvItemTitle = row.findViewById(R.id.tv_cart_item_title);
+                    TextView tvItemPrice = row.findViewById(R.id.tv_cart_item_price);
+                    TextView tvItemNote = row.findViewById(R.id.tv_cart_item_note);
+                    TextView tvItemQty = row.findViewById(R.id.tv_cart_item_qty);
+                    TextView btnItemMinus = row.findViewById(R.id.btn_cart_item_minus);
+                    TextView btnItemPlus = row.findViewById(R.id.btn_cart_item_plus);
+                    Button btnDelete = row.findViewById(R.id.btn_cart_item_delete);
+
+                    tvEmoji.setText(l.food.emoji);
+                    tvItemTitle.setText(l.food.name + ("Lớn".equals(l.size) ? " (Size Lớn)" : ""));
+                    tvItemPrice.setText(cash(l.itemPrice * l.quantity));
+                    if (tvItemQty != null) tvItemQty.setText(String.valueOf(l.quantity));
+
+                    if (tvItemNote != null && l.note != null && !l.note.isEmpty()) {
+                        tvItemNote.setVisibility(View.VISIBLE);
+                        tvItemNote.setText("Ghi chú: " + l.note);
+                    }
+
+                    // Tăng giảm số lượng trực tiếp trong giỏ
+                    if (btnItemMinus != null) {
+                        btnItemMinus.setOnClickListener(btnV -> {
+                            if (l.quantity > 1) {
+                                l.quantity--;
+                            } else {
+                                cart.remove(l);
+                            }
+                            cart();
+                        });
+                    }
+
+                    if (btnItemPlus != null) {
+                        btnItemPlus.setOnClickListener(btnV -> {
+                            l.quantity++;
+                            cart();
+                        });
+                    }
+
+                    btnDelete.setOnClickListener(btnV -> {
+                        cart.remove(l);
+                        cart();
+                    });
+
+                    groupItemsContainer.addView(row);
+                }
+
+                tvGroupSubtotal.setText(cash(groupTotal));
+                itemsContainer.addView(groupView);
+            }
+
             int sub = subtotal();
             tvSubtotal.setText(cash(sub));
             tvTotal.setText(cash(Math.max(0, sub - 20000)));
-            btnCheckout.setText("Thanh toán ngay (" + count() + ")");
+            btnCheckout.setText("Thanh toán ngay (" + count() + " món)");
             btnCheckout.setOnClickListener(x -> show(Screen.CONFIRM));
         }
         put(v);
@@ -1006,9 +1135,19 @@ public final class MainActivity extends AppCompatActivity {
         put(v);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // F10: MAP – Chọn địa chỉ & Định vị GPS thời gian thực
+    // ─────────────────────────────────────────────────────────────────────────
     private void map() {
         View v = getLayoutInflater().inflate(R.layout.screen_address, content, false);
         v.findViewById(R.id.tv_address_back).setOnClickListener(x -> show(Screen.CONFIRM));
+
+        // Nút định vị GPS thực tế qua FusedLocationProviderClient
+        View btnCurrentLoc = v.findViewById(R.id.btn_address_current_location);
+        if (btnCurrentLoc != null) {
+            btnCurrentLoc.setOnClickListener(x -> fetchLocationFromGps(true));
+        }
+
         bindAddress(v.findViewById(R.id.btn_address_one), "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM");
         bindAddress(v.findViewById(R.id.btn_address_two), "227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM");
         bindAddress(v.findViewById(R.id.btn_address_three), "45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM");
@@ -1016,9 +1155,10 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void bindAddress(View button, String selectedAddress) {
+        if (button == null) return;
         button.setOnClickListener(x -> {
             address = selectedAddress;
-            toast("Đã chọn địa chỉ giao hàng");
+            toast("Đã chọn địa chỉ: " + selectedAddress);
             show(Screen.CONFIRM);
         });
     }
@@ -1077,7 +1217,7 @@ public final class MainActivity extends AppCompatActivity {
             toast("Đang đăng xuất...");
             AuthRepository.getInstance().logout(() -> {
                 signedIn = false;
-                applyRoleNavigation("User"); // Reset lại role mặc định
+                applyRoleNavigation("User");
                 toast("Đã đăng xuất thành công");
                 show(Screen.AUTH);
             });
@@ -1188,17 +1328,29 @@ public final class MainActivity extends AppCompatActivity {
     private static final class Food {
         final String id, emoji, restaurant, name, rating, imageUrl;
         final int price, drawableRes;
+        final String category;
+        final double distance;
+        final int soldCount;
+        final float ratingValue;
+        final String description;
 
-        Food(String id, String e, String r, String n, int p, String ra, int res, String img) {
+        Food(String id, String e, String r, String n, int p, String ra, int res, String img,
+             String cat, double dist, int sold, float rVal, String desc) {
             this.id = id; emoji = e; restaurant = r; name = n; price = p; rating = ra; drawableRes = res; imageUrl = img;
+            category = cat; distance = dist; soldCount = sold; ratingValue = rVal; description = desc;
         }
     }
 
     private static final class Line {
         final Food food;
-        final int quantity;
+        int quantity;
         final String note;
-        Line(Food f, int q, String n) { food = f; quantity = q; note = n; }
+        final String size;
+        final int itemPrice;
+
+        Line(Food f, int q, String n, String s, int ip) {
+            food = f; quantity = q; note = n; size = s; itemPrice = ip;
+        }
     }
 
     private static final class Order {

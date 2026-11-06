@@ -4,23 +4,21 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:background="@drawable/bg_card"
-    android:padding="14dp"
-    android:layout_marginBottom="8dp"
-    android:gravity="center_vertical">
+    android:gravity="center_vertical"
+    android:paddingVertical="8dp">
 
     <TextView
         android:id="@+id/tv_cart_item_emoji"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="28sp"
+        android:textSize="26sp"
         tools:text="🍛" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:orientation="vertical">
 
         <TextView
@@ -28,9 +26,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/olga_text_primary"
-            android:textSize="15sp"
+            android:textSize="14.5sp"
             android:textStyle="bold"
-            tools:text="1x Cơm Tấm Sườn Bì" />
+            tools:text="Cơm Tấm Sườn Bì" />
 
         <TextView
             android:id="@+id/tv_cart_item_price"
@@ -39,17 +37,70 @@
             android:layout_marginTop="2dp"
             android:textColor="@color/olga_blue"
             android:textSize="13sp"
+            android:textStyle="bold"
             tools:text="₫ 48.000" />
+
+        <TextView
+            android:id="@+id/tv_cart_item_note"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/olga_text_muted"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="Ghi chú: Không hành, nhiều sốt"
+            tools:visibility="visible" />
+    </LinearLayout>
+
+    <!-- Quantity control [-]  qty  [+] -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_search_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
+
+        <TextView
+            android:id="@+id/btn_cart_item_minus"
+            android:layout_width="26dp"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="−"
+            android:textColor="@color/olga_text_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_cart_item_qty"
+            android:layout_width="26dp"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="1"
+            android:textColor="@color/olga_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_cart_item_plus"
+            android:layout_width="26dp"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="+"
+            android:textColor="@color/olga_blue"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <Button
         android:id="@+id/btn_cart_item_delete"
-        android:layout_width="wrap_content"
-        android:layout_height="36dp"
+        android:layout_width="40dp"
+        android:layout_height="32dp"
         android:background="@drawable/bg_input"
-        android:text="Xóa"
+        android:text="✕"
         android:textColor="@color/olga_red"
-        android:textSize="12sp"
-        android:textAllCaps="false"
-        android:paddingHorizontal="12dp" />
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:padding="0dp" />
 </LinearLayout>
