@@ -440,21 +440,11 @@
                     android:textColor="@color/olga_text_secondary"
                     android:textSize="13sp" />
 
-                <TextView
-                    android:id="@+id/tab_freeship"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_card"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp"
-                    android:text="Freeship"
-                    android:textColor="@color/olga_text_secondary"
-                    android:textSize="13sp" />
             </LinearLayout>
 
             <!-- ================= RESTAURANT & FOOD ITEM LIST ================= -->
             <TextView
+                android:id="@+id/tv_home_section_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
