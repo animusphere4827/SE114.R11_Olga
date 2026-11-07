@@ -118,6 +118,7 @@ export class ZaloPayService {
                 payment.shipping_info.user_id,
                 'Thanh toán thành công',
                 `Đơn #${payment.shipping_info_id} đã thanh toán qua ZaloPay`,
+                { type: 'payment', orderId: String(payment.shipping_info_id) },
             );
             return { return_code: 1, return_message: 'success' };
         } catch {

@@ -37,7 +37,7 @@ export class ShippingInfoService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
-  ) {}
+  ) { }
 
   // ---------- Danh sách và chi tiết ----------
 
@@ -137,6 +137,7 @@ export class ShippingInfoService {
       order.restaurants.owner_user_id,
       'Đơn hàng mới',
       `Đơn #${order.shipping_info_id} từ ${user.full_name} đang chờ duyệt`,
+      { type: 'new_order', orderId: String(order.shipping_info_id) },
     );
     return { id: Number(order.shipping_info_id) };
   }
@@ -187,6 +188,7 @@ export class ShippingInfoService {
       order.restaurants.owner_user_id,
       'Đánh giá mới',
       `Đơn #${order.shipping_info_id} được đánh giá ${star} sao`,
+      { type: 'rating', orderId: String(order.shipping_info_id) },
     );
   }
 
@@ -238,7 +240,10 @@ export class ShippingInfoService {
     });
 
     const notifyUserId = actor === 'owner' ? order.user_id : order.restaurants.owner_user_id;
-    await this.notifications.notify(notifyUserId, 'Cập nhật đơn hàng', message.replace('{id}', String(id)));
+    await this.notifications.notify(notifyUserId, 'Cập nhật đơn hàng', message.replace('{id}', String(id)), {
+      type: 'order_status',
+      orderId: String(id),
+    });
   }
 
   private async findOrder(id: number): Promise<OrderWithRelations> {

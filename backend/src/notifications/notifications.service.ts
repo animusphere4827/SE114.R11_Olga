@@ -27,16 +27,16 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(FIREBASE_MESSAGING) private readonly messaging: Messaging,
-  ) {}
+  ) { }
 
   /**
    * Ghi thông báo vào DB rồi gửi push FCM tới mọi máy của user.
    * Lỗi ở đây không được làm hỏng request chính (đơn đã tạo/đã đổi trạng thái rồi), nên chỉ ghi log.
    */
-  async notify(userId: bigint, title: string, content: string): Promise<void> {
+  async notify(userId: bigint, title: string, content: string, data: Record<string, string> = {}): Promise<void> {
     try {
       await this.prisma.notifications.create({ data: { user_id: userId, title, content } });
-      await this.push(userId, title, content);
+      await this.push(userId, title, content, data);
     } catch (e) {
       this.logger.warn(`Không gửi được thông báo cho user ${userId}: ${String(e)}`);
     }
@@ -58,23 +58,32 @@ export class NotificationsService {
     const updated = n.is_read
       ? n
       : await this.prisma.notifications.update({
-          where: { notification_id: n.notification_id },
-          data: { is_read: true },
-        });
+        where: { notification_id: n.notification_id },
+        data: { is_read: true },
+      });
     return toNotificationDto(updated);
   }
 
-  private async push(userId: bigint, title: string, body: string) {
+  private async push(userId: bigint, title: string, body: string, data: Record<string, string>) {
     const rows = await this.prisma.device_tokens.findMany({ where: { user_id: userId } });
     if (!rows.length) return;
     const tokens = rows.map((r) => r.device_token);
 
-    // Gửi khối "notification" vì PushNotificationService của app đọc notification.title/body
-    const res = await this.messaging.sendEachForMulticast({ tokens, notification: { title, body } });
+    // notification: app đọc title/body; data: app đọc orderId để mở đúng đơn
+    const res = await this.messaging.sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data,
+      android: { priority: 'high', notification: { channelId: 'crypter_food_orders' } },
+    });
 
-    const dead = res.responses
-      .map((r, i) => (!r.success && DEAD_TOKEN_CODES.has(r.error?.code ?? '') ? tokens[i] : null))
-      .filter((t): t is string => t !== null);
+    const dead: string[] = [];
+    res.responses.forEach((r, i) => {
+      if (r.success) return;
+      const code = r.error?.code ?? '';
+      if (DEAD_TOKEN_CODES.has(code)) dead.push(tokens[i]);
+      else this.logger.warn(`FCM lỗi (${code}) cho user ${userId}`);
+    });
     if (dead.length) {
       await this.prisma.device_tokens.deleteMany({ where: { device_token: { in: dead } } });
     }
