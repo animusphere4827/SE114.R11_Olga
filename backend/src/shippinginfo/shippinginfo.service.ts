@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import type { User } from '../generated/prisma/client';
 import { Prisma } from '../generated/prisma/client';
-import { qInt } from '../common/serialize';
+import { qInt, toLocalDateTime } from '../common/serialize';
 import { FOOD_SELECT, FoodRow } from '../fooditems/food.mapper';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -57,6 +57,23 @@ export class ShippingInfoService {
     const isOwner = order.restaurants.owner_user_id === user.user_id;
     if (!isBuyer && !isOwner && user.role !== 'Admin') throw new ForbiddenException('Không có quyền xem đơn này');
     return (await this.toDtos([order]))[0];
+  }
+
+  async history(user: User, id: number) {
+    const order = await this.findOrder(id);
+    const isBuyer = order.user_id === user.user_id;
+    const isOwner = order.restaurants.owner_user_id === user.user_id;
+    if (!isBuyer && !isOwner && user.role !== 'Admin') throw new ForbiddenException('Không có quyền xem đơn này');
+    const rows = await this.prisma.order_status_history.findMany({
+      where: { shipping_info_id: order.shipping_info_id },
+      orderBy: { changed_at: 'asc' },
+    });
+    return rows.map((h) => ({
+      oldStatus: h.old_status,
+      newStatus: h.new_status,
+      changedBy: h.changed_by === null ? null : Number(h.changed_by),
+      changedAt: toLocalDateTime(h.changed_at),
+    }));
   }
 
   // ---------- Tạo đơn ----------
@@ -210,6 +227,9 @@ export class ShippingInfoService {
     if (!allowed) throw new ForbiddenException('Không có quyền với đơn này');
     if (order.status !== from) {
       throw new ConflictException(`Đơn đang ở trạng thái ${order.status}, không chuyển sang ${to} được`);
+    }
+    if (to === 'Approved' && order.payment_method === 'ZaloPay' && order.payments?.status !== 'Succeeded') {
+      throw new ConflictException('Đơn ZaloPay chưa thanh toán, chưa duyệt được');
     }
 
     await this.prisma.$transaction(async (tx) => {

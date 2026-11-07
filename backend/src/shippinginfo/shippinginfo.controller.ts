@@ -24,7 +24,7 @@ function statusOf(path: string) {
 @ApiBearerAuth()
 @Controller('shippinginfo')
 export class ShippingInfoController {
-  constructor(private readonly orders: ShippingInfoService) {}
+  constructor(private readonly orders: ShippingInfoService) { }
 
   /** Tab "Lịch sử": mọi đơn của khách */
   @Get()
@@ -35,6 +35,11 @@ export class ShippingInfoController {
   @Get('detail/:id')
   detail(@CurrentDbUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.orders.detail(user, id);
+  }
+
+  @Get('history/:id')
+  history(@CurrentDbUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.orders.history(user, id);
   }
 
   /** shippinginfo/owner/pending | approved | delivering | delivered | completed */
