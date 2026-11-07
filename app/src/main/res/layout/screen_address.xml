@@ -4,48 +4,157 @@
     android:layout_height="match_parent"
     android:background="@color/olga_background"
     android:fillViewport="true">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp">
+
+        <!-- Header -->
         <TextView
             android:id="@+id/tv_address_back"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:gravity="center_vertical"
-            android:text="← Địa chỉ giao hàng"
+            android:text="← Chọn địa chỉ trên bản đồ"
             android:textColor="@color/olga_blue"
             android:textSize="18sp"
             android:textStyle="bold" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Chọn vị trí hiện tại của bạn hoặc một địa chỉ đã lưu để giao đơn hàng nhanh nhất."
+            android:layout_marginTop="4dp"
+            android:text="Chạm lên bản đồ hoặc dùng GPS để chọn vị trí giao hàng chính xác nhất."
             android:textColor="@color/olga_text_secondary"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
-        <!-- F10: Nút định vị vị trí hiện tại bằng FusedLocation GPS -->
-        <Button
-            android:id="@+id/btn_address_current_location"
+        <!-- Ô tìm kiếm địa chỉ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/et_address_search"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card"
+                android:hint="Tìm kiếm đường, địa điểm..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/olga_text_primary"
+                android:textColorHint="@color/olga_text_secondary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btn_address_search"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_button_primary"
+                android:text="🔍 Tìm"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Container Bản đồ tương tác F14 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="260dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:clipToOutline="true">
+
+            <WebView
+                android:id="@+id/wv_address_map"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <ProgressBar
+                android:id="@+id/pb_address_map_loading"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center" />
+
+            <!-- Nút định vị GPS nổi trên bản đồ -->
+            <Button
+                android:id="@+id/btn_address_current_location"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_button_primary"
+                android:elevation="4dp"
+                android:paddingHorizontal="12dp"
+                android:text="📡 Vị trí GPS của tôi"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <!-- Thẻ thông tin địa chỉ đã chọn -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📍 Vị trí giao hàng đã chọn:"
+                android:textColor="@color/olga_text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tv_selected_address_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="12 Nguyễn Văn Bảo, Phường 4, Gò Vấp, TP.HCM"
+                android:textColor="@color/olga_blue"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_selected_coordinates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Tọa độ: 10.8222° N, 106.6875° E"
+                android:textColor="@color/olga_text_secondary"
+                android:textSize="12sp" />
+
+            <!-- Nút Xác nhận địa chỉ -->
+            <Button
+                android:id="@+id/btn_confirm_selected_address"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_button_primary"
+                android:text="✓ Xác nhận địa chỉ giao hàng này"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Địa chỉ gợi ý nhanh -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@drawable/bg_button_primary"
-            android:gravity="center"
-            android:padding="14dp"
-            android:text="📡 Định vị vị trí hiện tại của tôi (GPS)"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Hoặc chọn địa chỉ gợi ý:"
+            android:text="Hoặc chọn nhanh địa điểm phổ biến:"
             android:textColor="@color/olga_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -54,37 +163,40 @@
             android:id="@+id/btn_address_one"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_card"
             android:gravity="start|center_vertical"
-            android:padding="16dp"
-            android:text="📍 12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM&#10;Trường ĐH Công Nghiệp"
+            android:padding="12dp"
+            android:text="📍 12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM&#10;Trường ĐH Công Nghiệp TP.HCM"
             android:textAllCaps="false"
             android:textColor="@color/olga_text_primary"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
+
         <Button
             android:id="@+id/btn_address_two"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_card"
             android:gravity="start|center_vertical"
-            android:padding="16dp"
-            android:text="📍 227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM&#10;ĐH Khoa Học Tự Nhiên"
+            android:padding="12dp"
+            android:text="📍 227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM&#10;Trường ĐH Khoa Học Tự Nhiên"
             android:textAllCaps="false"
             android:textColor="@color/olga_text_primary"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
+
         <Button
             android:id="@+id/btn_address_three"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_card"
             android:gravity="start|center_vertical"
-            android:padding="16dp"
+            android:padding="12dp"
             android:text="📍 45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM&#10;Chung cư Cityland Park Hills"
             android:textAllCaps="false"
             android:textColor="@color/olga_text_primary"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
+
     </LinearLayout>
 </ScrollView>

@@ -1,11 +1,19 @@
 package com.example.ophelia_phamrsolone;
 
+import android.content.Intent;
 import android.graphics.Color;
+import android.location.Address;
+import android.location.Geocoder;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.*;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -18,9 +26,16 @@ import com.example.ophelia_phamrsolone.api.FoodDto;
 import com.example.ophelia_phamrsolone.api.OrderRequest;
 import com.example.ophelia_phamrsolone.api.OrderResponse;
 import com.example.ophelia_phamrsolone.api.TokenManager;
+import com.example.ophelia_phamrsolone.api.dto.AddressDto;
+import com.example.ophelia_phamrsolone.api.dto.CreateOrderItemDto;
+import com.example.ophelia_phamrsolone.api.dto.CreateOrderRequestDto;
+import com.example.ophelia_phamrsolone.api.dto.CreateOrderResponseDto;
 import com.example.ophelia_phamrsolone.api.dto.UserInfoDto;
 import com.example.ophelia_phamrsolone.repository.AuthRepository;
+import com.example.ophelia_phamrsolone.repository.CartRepository;
+import com.example.ophelia_phamrsolone.repository.OrderRepository;
 import com.example.ophelia_phamrsolone.util.LocationHelper;
+import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseUser;
 import java.text.NumberFormat;
@@ -32,7 +47,7 @@ import retrofit2.Response;
 /**
  * CrypterFood - Food Delivery Android Application.
  * Kết nối với REST backend qua Retrofit (Azure Live Backend).
- * Tích hợp đầy đủ F01 - F13:
+ * Tích hợp đầy đủ F01 - F16:
  * - F05: Đăng ký với SMS OTP
  * - F06: Đăng nhập, Auto-login, Phân quyền Role (User vs Owner)
  * - F07: Đăng ký & Hủy FCM Device Token
@@ -42,6 +57,9 @@ import retrofit2.Response;
  * - F11: Tìm kiếm món theo từ khóa, danh mục, gợi ý nhanh
  * - F12: Màn chi tiết món với kích thước (Size), số lượng, ghi chú
  * - F13: Giỏ hàng nhóm theo nhà hàng với subtotal từng quán
+ * - F14: Chọn địa chỉ trên bản đồ tương tác & Reverse Geocoding
+ * - F15: Màn xác nhận & tạo đơn hàng chuẩn REST API
+ * - F16: Tích hợp thanh toán ZaloPay SDK Sandbox & Deep link
  */
 public final class MainActivity extends AppCompatActivity {
     private ViewGroup content;
@@ -53,6 +71,9 @@ public final class MainActivity extends AppCompatActivity {
     private int detailQuantity = 1;
     private String detailSelectedSize = "Vừa"; // "Vừa" hoặc "Lớn"
     private String address = "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM";
+    private double selectedLatitude = 10.8222;
+    private double selectedLongitude = 106.6875;
+    private String confirmUserNote = "";
     private boolean payByCash;
     private final List<Line> cart = new ArrayList<>();
 
@@ -182,6 +203,8 @@ public final class MainActivity extends AppCompatActivity {
             @Override
             public void onLocationFound(String foundAddress, double lat, double lng) {
                 address = foundAddress;
+                selectedLatitude = lat;
+                selectedLongitude = lng;
                 if (showToast) toast("📍 Đã cập nhật vị trí GPS: " + foundAddress);
                 if (screen == Screen.HOME) {
                     View v = content.getChildAt(0);
@@ -189,6 +212,8 @@ public final class MainActivity extends AppCompatActivity {
                         TextView tv = v.findViewById(R.id.tv_home_address);
                         if (tv != null) tv.setText(address + " ▼");
                     }
+                } else if (screen == Screen.CONFIRM) {
+                    show(Screen.CONFIRM);
                 }
             }
 
@@ -985,88 +1010,265 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // CONFIRM – gửi đơn lên API POST /orders
+    // F15: CONFIRM – Màn xác nhận chi tiết món, địa chỉ & Tạo đơn hàng
+    // F16: Tích hợp thanh toán ZaloPay Sandbox
     // ─────────────────────────────────────────────────────────────────────────
     private void confirm() {
+        if (cart.isEmpty()) {
+            toast("Giỏ hàng đang trống");
+            show(Screen.HOME);
+            return;
+        }
+
         View v = getLayoutInflater().inflate(R.layout.screen_confirm, content, false);
         v.findViewById(R.id.tv_confirm_back).setOnClickListener(x -> show(Screen.CART));
 
+        // F14: Địa chỉ giao hàng đã chọn
         TextView tvAddress = v.findViewById(R.id.tv_confirm_address);
+        TextView tvAddressCoords = v.findViewById(R.id.tv_confirm_address_coords);
         tvAddress.setText("📍 " + address + "  ›");
+        if (tvAddressCoords != null) {
+            tvAddressCoords.setText(String.format(Locale.getDefault(), "Tọa độ GPS: %.4f° N, %.4f° E", selectedLatitude, selectedLongitude));
+        }
         v.findViewById(R.id.ll_confirm_address).setOnClickListener(x -> show(Screen.MAP));
 
-        TextView tvSubtotal = v.findViewById(R.id.tv_confirm_subtotal);
-        TextView tvTotal = v.findViewById(R.id.tv_confirm_total);
-        Button btnPlaceOrder = v.findViewById(R.id.btn_confirm_place_order);
+        // F15: Tên nhà hàng & Danh sách món preview trong đơn hàng
+        TextView tvRestaurantName = v.findViewById(R.id.tv_confirm_restaurant_name);
+        String restName = cart.get(0).food.restaurant;
+        if (tvRestaurantName != null) {
+            tvRestaurantName.setText("🏪 " + restName);
+        }
+
+        LinearLayout itemsContainer = v.findViewById(R.id.ll_confirm_items_container);
+        if (itemsContainer != null) {
+            itemsContainer.removeAllViews();
+            for (Line l : cart) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setPadding(0, 8, 0, 8);
+
+                TextView tvLineName = new TextView(this);
+                tvLineName.setText(l.food.emoji + " " + l.food.name + ("Lớn".equals(l.size) ? " (Size Lớn)" : "") + " x" + l.quantity);
+                tvLineName.setTextColor(Color.parseColor("#1C2A39"));
+                tvLineName.setTextSize(14);
+                tvLineName.setTypeface(null, android.graphics.Typeface.BOLD);
+
+                TextView tvLinePrice = new TextView(this);
+                tvLinePrice.setText(cash(l.itemPrice * l.quantity));
+                tvLinePrice.setTextColor(Color.parseColor("#1565C0"));
+                tvLinePrice.setTextSize(14);
+
+                row.addView(tvLineName, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(tvLinePrice, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                itemsContainer.addView(row);
+
+                if (l.note != null && !l.note.isEmpty()) {
+                    TextView tvItemNote = new TextView(this);
+                    tvItemNote.setText("   ↳ Ghi chú: " + l.note);
+                    tvItemNote.setTextColor(Color.GRAY);
+                    tvItemNote.setTextSize(12);
+                    itemsContainer.addView(tvItemNote);
+                }
+            }
+        }
+
+        EditText etNote = v.findViewById(R.id.et_confirm_note);
+        if (etNote != null) {
+            etNote.setText(confirmUserNote);
+        }
+
+        // F16: Phương thức thanh toán (ZaloPay Sandbox vs COD)
         TextView wallet = v.findViewById(R.id.option_payment_wallet);
         TextView cod = v.findViewById(R.id.option_payment_cod);
+        TextView tvPaymentDesc = v.findViewById(R.id.tv_confirm_payment_desc);
+        TextView tvSubtotal = v.findViewById(R.id.tv_confirm_subtotal);
+        TextView tvVoucher = v.findViewById(R.id.tv_confirm_voucher);
+        TextView tvTotal = v.findViewById(R.id.tv_confirm_total);
+        Button btnPlaceOrder = v.findViewById(R.id.btn_confirm_place_order);
+
+        int sub = subtotal();
+        int discount = (sub >= 50000) ? 20000 : 0;
+        int total = Math.max(0, sub - discount);
+
+        tvSubtotal.setText(cash(sub));
+        if (tvVoucher != null) {
+            tvVoucher.setText(discount > 0 ? "- " + cash(discount) : "0 ₫");
+        }
+        tvTotal.setText(cash(total));
 
         Runnable updatePayment = () -> {
-            wallet.setText(payByCash ? "○ Ví điện tử (Khuyên dùng)" : "● Ví điện tử (Khuyên dùng)");
-            cod.setText(payByCash ? "● Thanh toán khi nhận hàng (COD)" : "○ Thanh toán khi nhận hàng (COD)");
+            wallet.setText(payByCash ? "○ Ví điện tử ZaloPay Sandbox (Khuyên dùng)" : "● Ví điện tử ZaloPay Sandbox (Khuyên dùng)");
+            cod.setText(payByCash ? "● Thanh toán khi nhận hàng (COD / Tiền mặt)" : "○ Thanh toán khi nhận hàng (COD / Tiền mặt)");
+            wallet.setTextColor(payByCash ? Color.parseColor("#1C2A39") : Color.parseColor("#1565C0"));
+            cod.setTextColor(payByCash ? Color.parseColor("#1565C0") : Color.parseColor("#1C2A39"));
+            if (tvPaymentDesc != null) {
+                tvPaymentDesc.setText(payByCash
+                        ? "💵 Bạn sẽ thanh toán tiền mặt trực tiếp cho tài xế khi nhận món ăn."
+                        : "⚡ Thanh toán an toàn qua cổng ZaloPay Sandbox với QR hoặc ứng dụng ZaloPay.");
+            }
+            btnPlaceOrder.setText(payByCash
+                    ? "Đặt đơn CrypterFood ngay (COD)"
+                    : "Thanh toán qua Ví ZaloPay Sandbox (" + cash(total) + ")");
         };
         updatePayment.run();
+
         wallet.setOnClickListener(x -> { payByCash = false; updatePayment.run(); });
         cod.setOnClickListener(x -> { payByCash = true; updatePayment.run(); });
 
-        int sub = subtotal();
-        tvSubtotal.setText(cash(sub));
-        tvTotal.setText(cash(Math.max(0, sub - 20000)));
-
-        btnPlaceOrder.setText("Đặt đơn CrypterFood ngay");
         btnPlaceOrder.setOnClickListener(x -> {
             btnPlaceOrder.setEnabled(false);
-            btnPlaceOrder.setText("Đang đặt hàng...");
-            placeOrderApi(btnPlaceOrder);
+            btnPlaceOrder.setText("Đang khởi tạo đơn hàng...");
+            String noteText = etNote != null ? etNote.getText().toString().trim() : "";
+            confirmUserNote = noteText;
+            placeOrderWithBackend(btnPlaceOrder, noteText, total, updatePayment);
         });
+
         put(v);
     }
 
-    /** Gọi API POST /orders để đặt hàng */
-    private void placeOrderApi(Button btnPlaceOrder) {
-        OrderRequest req = new OrderRequest();
-        req.address = address;
-        req.paymentMethod = payByCash ? "COD" : "WALLET";
-        req.items = new ArrayList<>();
-        for (Line l : cart) {
-            OrderRequest.OrderItemDto item = new OrderRequest.OrderItemDto(l.food.id, l.quantity, l.note);
-            req.items.add(item);
+    /**
+     * F15 & F16: Tạo đơn hàng với Backend Azure và xử lý thanh toán ZaloPay Sandbox
+     */
+    private void placeOrderWithBackend(Button btnPlaceOrder, String userNote, int totalAmount, Runnable updatePayment) {
+        if (cart.isEmpty()) {
+            btnPlaceOrder.setEnabled(true);
+            updatePayment.run();
+            return;
         }
 
-        ApiClient.getInstance().getService()
-                .placeOrder(req)
-                .enqueue(new Callback<OrderResponse>() {
-                    @Override
-                    public void onResponse(Call<OrderResponse> call, Response<OrderResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            String orderId = response.body().orderId != null
-                                    ? response.body().orderId : "FD-" + (int)(Math.random() * 9000 + 1000);
-                            order = new Order(orderId, "Đang giao hàng",
-                                    cart.isEmpty() ? foods.get(0) : cart.get(0).food);
-                            cart.clear();
-                            toast(payByCash ? "✅ COD – thanh toán khi nhận hàng" : "✅ Đã thanh toán ví điện tử");
-                            show(Screen.ORDER_SUCCESS);
-                        } else {
-                            handleOrderFallback(btnPlaceOrder);
-                        }
-                    }
+        long restaurantId = 1L;
+        List<CreateOrderItemDto> details = new ArrayList<>();
+        for (Line l : cart) {
+            long foodId = 1L;
+            try {
+                foodId = Long.parseLong(l.food.id);
+            } catch (Exception ignored) {
+                foodId = 1L;
+            }
+            details.add(new CreateOrderItemDto(foodId, l.quantity));
+        }
 
-                    @Override
-                    public void onFailure(Call<OrderResponse> call, Throwable t) {
-                        handleOrderFallback(btnPlaceOrder);
-                    }
-                });
+        String paymentMethod = payByCash ? "Cash" : "ZaloPay";
+        AddressDto addressDto = new AddressDto(address, selectedLongitude, selectedLatitude);
+        CreateOrderRequestDto requestDto = new CreateOrderRequestDto(
+                restaurantId, details, paymentMethod, addressDto, userNote
+        );
+
+        OrderRepository.getInstance().createOrder(requestDto, new OrderRepository.OrderCallback<CreateOrderResponseDto>() {
+            @Override
+            public void onSuccess(CreateOrderResponseDto response) {
+                long orderId = (response != null && response.id != null)
+                        ? response.id : (long)(Math.random() * 9000 + 1000);
+
+                if (payByCash) {
+                    order = new Order(String.valueOf(orderId), "Đang giao hàng", cart.get(0).food);
+                    cart.clear();
+                    CartRepository.getInstance().clearCart(restaurantId, null);
+                    toast("✅ Đặt đơn COD thành công! Mã đơn #" + orderId);
+                    show(Screen.ORDER_SUCCESS);
+                } else {
+                    btnPlaceOrder.setText("Đang mở cổng ZaloPay Sandbox...");
+                    ZaloPayHelper.getInstance().createOrder(orderId, totalAmount, "CrypterFood - Thanh toan don #" + orderId,
+                            new ZaloPayHelper.ZaloPayOrderCallback() {
+                                @Override
+                                public void onSuccess(String zpTransToken, String orderUrl, String appTransId) {
+                                    ZaloPayHelper.getInstance().startPayment(MainActivity.this, zpTransToken,
+                                            orderUrl, appTransId, totalAmount, new ZaloPayHelper.ZaloPayPaymentListener() {
+                                                @Override
+                                                public void onPaymentSuccess(String transId) {
+                                                    order = new Order(String.valueOf(orderId), "Đã thanh toán ZaloPay",
+                                                            !cart.isEmpty() ? cart.get(0).food : foods.get(0));
+                                                    cart.clear();
+                                                    CartRepository.getInstance().clearCart(restaurantId, null);
+                                                    toast("✅ Đã thanh toán ZaloPay Sandbox thành công!");
+                                                    show(Screen.ORDER_SUCCESS);
+                                                }
+
+                                                @Override
+                                                public void onPaymentCanceled() {
+                                                    btnPlaceOrder.setEnabled(true);
+                                                    updatePayment.run();
+                                                    toast("⚠️ Bạn đã hủy giao dịch ZaloPay");
+                                                }
+
+                                                @Override
+                                                public void onPaymentError(String message) {
+                                                    btnPlaceOrder.setEnabled(true);
+                                                    updatePayment.run();
+                                                    toast("Lỗi thanh toán: " + message);
+                                                }
+                                            });
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    btnPlaceOrder.setEnabled(true);
+                                    updatePayment.run();
+                                    toast("Lỗi tạo giao dịch ZaloPay: " + message);
+                                }
+                            });
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                Log.w("MainActivity", "Create order API error, using fallback: " + error);
+                handleOrderFallback(btnPlaceOrder, userNote, totalAmount, updatePayment);
+            }
+        });
     }
 
     /** Xử lý khi không kết nối được server: vẫn cho đặt hàng với ID tạm */
-    private void handleOrderFallback(Button btnPlaceOrder) {
-        btnPlaceOrder.setEnabled(true);
-        btnPlaceOrder.setText("Đặt đơn CrypterFood ngay");
-        toast("⚠️ Không kết nối server – đơn hàng lưu nội bộ");
-        order = new Order("FD-" + (int)(Math.random() * 9000 + 1000),
-                "Đang giao hàng", cart.isEmpty() ? foods.get(0) : cart.get(0).food);
-        cart.clear();
-        show(Screen.ORDER_SUCCESS);
+    private void handleOrderFallback(Button btnPlaceOrder, String userNote, int totalAmount, Runnable updatePayment) {
+        long localOrderId = (long) (Math.random() * 9000 + 1000);
+        if (payByCash) {
+            btnPlaceOrder.setEnabled(true);
+            updatePayment.run();
+            toast("⚠️ Không kết nối server – đơn hàng lưu nội bộ");
+            order = new Order("FD-" + localOrderId, "Đang giao hàng", cart.isEmpty() ? foods.get(0) : cart.get(0).food);
+            cart.clear();
+            show(Screen.ORDER_SUCCESS);
+        } else {
+            btnPlaceOrder.setText("Mở ZaloPay Sandbox...");
+            ZaloPayHelper.getInstance().createOrder(localOrderId, totalAmount, "CrypterFood - Thanh toan don #" + localOrderId,
+                    new ZaloPayHelper.ZaloPayOrderCallback() {
+                        @Override
+                        public void onSuccess(String zpTransToken, String orderUrl, String appTransId) {
+                            ZaloPayHelper.getInstance().startPayment(MainActivity.this, zpTransToken,
+                                    orderUrl, appTransId, totalAmount, new ZaloPayHelper.ZaloPayPaymentListener() {
+                                        @Override
+                                        public void onPaymentSuccess(String transId) {
+                                            order = new Order("FD-" + localOrderId, "Đã thanh toán ZaloPay",
+                                                    !cart.isEmpty() ? cart.get(0).food : foods.get(0));
+                                            cart.clear();
+                                            toast("✅ Thanh toán ZaloPay Sandbox thành công!");
+                                            show(Screen.ORDER_SUCCESS);
+                                        }
+
+                                        @Override
+                                        public void onPaymentCanceled() {
+                                            btnPlaceOrder.setEnabled(true);
+                                            updatePayment.run();
+                                            toast("⚠️ Đã hủy giao dịch ZaloPay");
+                                        }
+
+                                        @Override
+                                        public void onPaymentError(String message) {
+                                            btnPlaceOrder.setEnabled(true);
+                                            updatePayment.run();
+                                            toast("Lỗi thanh toán ZaloPay: " + message);
+                                        }
+                                    });
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            btnPlaceOrder.setEnabled(true);
+                            updatePayment.run();
+                            toast("Lỗi tạo giao dịch ZaloPay: " + message);
+                        }
+                    });
+        }
     }
 
     private void orderSuccess() {
@@ -1074,7 +1276,11 @@ public final class MainActivity extends AppCompatActivity {
         TextView tvOrder = v.findViewById(R.id.tv_success_order);
         TextView tvMessage = v.findViewById(R.id.tv_success_message);
         tvOrder.setText("Mã đơn #" + (order == null ? "FD-9982" : order.id));
-        tvMessage.setText("Nhà hàng đang xác nhận đơn của bạn. Chúng tôi sẽ cập nhật trạng thái ngay khi có tài xế.");
+        if (order != null && "Đã thanh toán ZaloPay".equals(order.status)) {
+            tvMessage.setText("Thanh toán ZaloPay Sandbox thành công! Nhà hàng đang chuẩn bị món ăn cho bạn.");
+        } else {
+            tvMessage.setText("Nhà hàng đang xác nhận đơn của bạn. Vui lòng chuẩn bị tiền mặt khi nhận hàng.");
+        }
         v.findViewById(R.id.btn_success_track).setOnClickListener(x -> show(Screen.ORDER));
         v.findViewById(R.id.btn_success_home).setOnClickListener(x -> show(Screen.HOME));
         put(v);
@@ -1136,30 +1342,196 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // F10: MAP – Chọn địa chỉ & Định vị GPS thời gian thực
+    // F14: MAP – Chọn địa chỉ trên bản đồ tương tác & Reverse Geocoding
     // ─────────────────────────────────────────────────────────────────────────
     private void map() {
         View v = getLayoutInflater().inflate(R.layout.screen_address, content, false);
-        v.findViewById(R.id.tv_address_back).setOnClickListener(x -> show(Screen.CONFIRM));
+        v.findViewById(R.id.tv_address_back).setOnClickListener(x -> show(cart.isEmpty() ? Screen.HOME : Screen.CONFIRM));
+
+        TextView tvSelectedAddress = v.findViewById(R.id.tv_selected_address_name);
+        TextView tvSelectedCoords = v.findViewById(R.id.tv_selected_coordinates);
+        Button btnConfirmAddress = v.findViewById(R.id.btn_confirm_selected_address);
+        WebView wvMap = v.findViewById(R.id.wv_address_map);
+        ProgressBar pbLoading = v.findViewById(R.id.pb_address_map_loading);
+        EditText etSearch = v.findViewById(R.id.et_address_search);
+        Button btnSearch = v.findViewById(R.id.btn_address_search);
+
+        if (tvSelectedAddress != null) tvSelectedAddress.setText(address);
+        if (tvSelectedCoords != null) {
+            tvSelectedCoords.setText(String.format(Locale.getDefault(), "Tọa độ GPS: %.4f° N, %.4f° E", selectedLatitude, selectedLongitude));
+        }
+
+        // Cấu hình WebView hiển thị bản đồ Leaflet + OpenStreetMap
+        if (wvMap != null) {
+            WebSettings settings = wvMap.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setLoadWithOverviewMode(true);
+            settings.setUseWideViewPort(true);
+
+            class MapBridge {
+                @JavascriptInterface
+                public void onLocationSelected(double lat, double lng) {
+                    runOnUiThread(() -> {
+                        selectedLatitude = lat;
+                        selectedLongitude = lng;
+                        if (tvSelectedCoords != null) {
+                            tvSelectedCoords.setText(String.format(Locale.getDefault(), "Tọa độ GPS: %.4f° N, %.4f° E", lat, lng));
+                        }
+                    });
+                    new Thread(() -> {
+                        String reverseName = LocationHelper.reverseGeocode(MainActivity.this, lat, lng);
+                        runOnUiThread(() -> {
+                            address = reverseName;
+                            if (tvSelectedAddress != null) tvSelectedAddress.setText(address);
+                        });
+                    }).start();
+                }
+            }
+            wvMap.addJavascriptInterface(new MapBridge(), "AndroidMapBridge");
+
+            wvMap.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    if (pbLoading != null) pbLoading.setVisibility(View.GONE);
+                }
+            });
+
+            String mapHtml = "<!DOCTYPE html><html><head>"
+                    + "<meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'/>"
+                    + "<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'/>"
+                    + "<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>"
+                    + "<style>body{margin:0;padding:0;background:#f5f6f8;} #map{width:100%;height:100vh;} .leaflet-control-attribution{display:none;}</style>"
+                    + "</head><body><div id='map'></div><script>"
+                    + "var lat = " + selectedLatitude + "; var lng = " + selectedLongitude + ";"
+                    + "var map = L.map('map', {zoomControl: false}).setView([lat, lng], 16);"
+                    + "L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19}).addTo(map);"
+                    + "var marker = L.marker([lat, lng], {draggable: true}).addTo(map);"
+                    + "marker.bindPopup('<b>📍 Điểm giao hàng</b>').openPopup();"
+                    + "marker.on('dragend', function(e){ var pos = marker.getLatLng(); if(window.AndroidMapBridge){ window.AndroidMapBridge.onLocationSelected(pos.lat, pos.lng); } });"
+                    + "map.on('click', function(e){ marker.setLatLng(e.latlng); map.panTo(e.latlng); if(window.AndroidMapBridge){ window.AndroidMapBridge.onLocationSelected(e.latlng.lat, e.latlng.lng); } });"
+                    + "window.updateMarker = function(newLat, newLng){ map.setView([newLat, newLng], 16); marker.setLatLng([newLat, newLng]); marker.openPopup(); };"
+                    + "</script></body></html>";
+
+            wvMap.loadDataWithBaseURL("https://openstreetmap.org", mapHtml, "text/html", "UTF-8", null);
+        }
+
+        // Tìm kiếm địa chỉ
+        View.OnClickListener searchAction = vSearch -> {
+            String q = etSearch != null ? etSearch.getText().toString().trim() : "";
+            if (q.isEmpty()) return;
+            toast("🔍 Đang tìm kiếm: " + q);
+            new Thread(() -> {
+                try {
+                    Geocoder geocoder = new Geocoder(MainActivity.this, new Locale("vi", "VN"));
+                    List<Address> list = geocoder.getFromLocationName(q + ", Việt Nam", 1);
+                    if (list != null && !list.isEmpty()) {
+                        Address a = list.get(0);
+                        double foundLat = a.getLatitude();
+                        double foundLng = a.getLongitude();
+                        String foundName = LocationHelper.reverseGeocode(MainActivity.this, foundLat, foundLng);
+                        runOnUiThread(() -> {
+                            selectedLatitude = foundLat;
+                            selectedLongitude = foundLng;
+                            address = foundName;
+                            if (tvSelectedAddress != null) tvSelectedAddress.setText(address);
+                            if (tvSelectedCoords != null) {
+                                tvSelectedCoords.setText(String.format(Locale.getDefault(), "Tọa độ GPS: %.4f° N, %.4f° E", foundLat, foundLng));
+                            }
+                            if (wvMap != null) {
+                                wvMap.evaluateJavascript("if(window.updateMarker){ updateMarker(" + foundLat + ", " + foundLng + "); }", null);
+                            }
+                            toast("Đã tìm thấy: " + address);
+                        });
+                    } else {
+                        runOnUiThread(() -> toast("Không tìm thấy địa điểm: " + q));
+                    }
+                } catch (Exception e) {
+                    runOnUiThread(() -> toast("Lỗi tìm kiếm địa chỉ"));
+                }
+            }).start();
+        };
+
+        if (btnSearch != null) btnSearch.setOnClickListener(searchAction);
+        if (etSearch != null) {
+            etSearch.setOnEditorActionListener((vTv, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    searchAction.onClick(vTv);
+                    return true;
+                }
+                return false;
+            });
+        }
 
         // Nút định vị GPS thực tế qua FusedLocationProviderClient
         View btnCurrentLoc = v.findViewById(R.id.btn_address_current_location);
         if (btnCurrentLoc != null) {
-            btnCurrentLoc.setOnClickListener(x -> fetchLocationFromGps(true));
+            btnCurrentLoc.setOnClickListener(x -> {
+                fetchLocationFromGps(true);
+                if (wvMap != null) {
+                    wvMap.evaluateJavascript("if(window.updateMarker){ updateMarker(" + selectedLatitude + ", " + selectedLongitude + "); }", null);
+                }
+            });
         }
 
-        bindAddress(v.findViewById(R.id.btn_address_one), "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM");
-        bindAddress(v.findViewById(R.id.btn_address_two), "227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM");
-        bindAddress(v.findViewById(R.id.btn_address_three), "45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM");
+        // Nút Xác nhận địa chỉ
+        if (btnConfirmAddress != null) {
+            btnConfirmAddress.setOnClickListener(x -> {
+                toast("Đã chọn địa chỉ giao hàng: " + address);
+                show(cart.isEmpty() ? Screen.HOME : Screen.CONFIRM);
+            });
+        }
+
+        // Gợi ý địa điểm phổ biến
+        bindAddress(v.findViewById(R.id.btn_address_one), "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM", 10.8222, 106.6875, tvSelectedAddress, tvSelectedCoords, wvMap);
+        bindAddress(v.findViewById(R.id.btn_address_two), "227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM", 10.7626, 106.6823, tvSelectedAddress, tvSelectedCoords, wvMap);
+        bindAddress(v.findViewById(R.id.btn_address_three), "45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM", 10.8285, 106.6890, tvSelectedAddress, tvSelectedCoords, wvMap);
+
         put(v);
     }
 
-    private void bindAddress(View button, String selectedAddress) {
+    private void bindAddress(View button, String selectedAddress, double lat, double lng,
+                            TextView tvSelectedAddress, TextView tvSelectedCoords, WebView wvMap) {
         if (button == null) return;
         button.setOnClickListener(x -> {
             address = selectedAddress;
-            toast("Đã chọn địa chỉ: " + selectedAddress);
-            show(Screen.CONFIRM);
+            selectedLatitude = lat;
+            selectedLongitude = lng;
+            if (tvSelectedAddress != null) tvSelectedAddress.setText(address);
+            if (tvSelectedCoords != null) {
+                tvSelectedCoords.setText(String.format(Locale.getDefault(), "Tọa độ GPS: %.4f° N, %.4f° E", lat, lng));
+            }
+            if (wvMap != null) {
+                wvMap.evaluateJavascript("if(window.updateMarker){ updateMarker(" + lat + ", " + lng + "); }", null);
+            }
+            toast("Đã chọn: " + selectedAddress);
+        });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        ZaloPayHelper.getInstance().handleDeepLink(intent, new ZaloPayHelper.ZaloPayPaymentListener() {
+            @Override
+            public void onPaymentSuccess(String appTransId) {
+                if (order == null && !foods.isEmpty()) {
+                    order = new Order("FD-" + (int)(Math.random() * 9000 + 1000), "Đã thanh toán ZaloPay", foods.get(0));
+                }
+                cart.clear();
+                toast("✅ ZaloPay xác nhận: Thanh toán thành công mã #" + appTransId);
+                show(Screen.ORDER_SUCCESS);
+            }
+
+            @Override
+            public void onPaymentCanceled() {
+                toast("Giao dịch ZaloPay đã bị hủy");
+            }
+
+            @Override
+            public void onPaymentError(String message) {
+                toast("Lỗi ZaloPay: " + message);
+            }
         });
     }
 
