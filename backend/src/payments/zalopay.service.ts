@@ -3,7 +3,7 @@ import {
     ForbiddenException, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { User } from '../generated/prisma/client';
 import { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,6 +19,14 @@ export class ZaloPayService {
 
     private hmac(key: string, data: string) {
         return createHmac('sha256', key).update(data).digest('hex');
+    }
+
+    /** R18: so MAC với thời gian hằng, tránh dò MAC qua độ trễ phản hồi. */
+    private macEquals(expected: string, actual: unknown): boolean {
+        if (typeof actual !== 'string') return false;
+        const a = Buffer.from(expected, 'utf8');
+        const b = Buffer.from(actual, 'utf8');
+        return a.length === b.length && timingSafeEqual(a, b);
     }
 
     /** Mã giao dịch phải bắt đầu bằng ngày yymmdd theo giờ Việt Nam (GMT+7). */
@@ -55,6 +63,8 @@ export class ZaloPayService {
 
         const res = await fetch(`${this.config.get('ZALOPAY_ENDPOINT', { infer: true })}/create`, {
             method: 'POST',
+            // R18: không để request treo vô hạn khi sandbox chậm
+            signal: AbortSignal.timeout(15_000),
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
                 app_id: String(appId),
@@ -69,8 +79,11 @@ export class ZaloPayService {
                 callback_url: this.config.get('ZALOPAY_CALLBACK_URL', { infer: true }),
                 mac,
             }),
+        }).catch(() => {
+            throw new BadGatewayException('Không kết nối được ZaloPay, vui lòng thử lại');
         });
-        const data = (await res.json()) as {
+        if (!res.ok) throw new BadGatewayException(`ZaloPay phản hồi HTTP ${res.status}`);
+        const data = (await res.json().catch(() => ({ return_code: -1, return_message: 'Phản hồi ZaloPay không hợp lệ' }))) as {
             return_code: number; return_message: string; sub_return_message?: string;
             order_url?: string; zp_trans_token?: string; order_token?: string;
         };
@@ -95,7 +108,7 @@ export class ZaloPayService {
     /** B11: ZaloPay gọi về khi khách trả xong. Luôn trả 200, kết quả nằm ở return_code. */
     async handleCallback(body: { data?: string; mac?: string }) {
         const key2 = this.config.get('ZALOPAY_KEY2', { infer: true });
-        if (!body?.data || !body.mac || this.hmac(key2, body.data) !== body.mac) {
+        if (!body?.data || !body.mac || !this.macEquals(this.hmac(key2, body.data), body.mac)) {
             return { return_code: -1, return_message: 'mac not equal' };
         }
         try {
