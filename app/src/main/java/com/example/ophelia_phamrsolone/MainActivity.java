@@ -27,13 +27,18 @@ import com.example.ophelia_phamrsolone.api.OrderRequest;
 import com.example.ophelia_phamrsolone.api.OrderResponse;
 import com.example.ophelia_phamrsolone.api.TokenManager;
 import com.example.ophelia_phamrsolone.api.dto.AddressDto;
+import com.example.ophelia_phamrsolone.api.dto.CartOrderDetailDto;
 import com.example.ophelia_phamrsolone.api.dto.CreateOrderItemDto;
 import com.example.ophelia_phamrsolone.api.dto.CreateOrderRequestDto;
 import com.example.ophelia_phamrsolone.api.dto.CreateOrderResponseDto;
+import com.example.ophelia_phamrsolone.api.dto.NotificationDto;
+import com.example.ophelia_phamrsolone.api.dto.ShippingInfoDto;
 import com.example.ophelia_phamrsolone.api.dto.UserInfoDto;
 import com.example.ophelia_phamrsolone.repository.AuthRepository;
 import com.example.ophelia_phamrsolone.repository.CartRepository;
+import com.example.ophelia_phamrsolone.repository.NotificationRepository;
 import com.example.ophelia_phamrsolone.repository.OrderRepository;
+import com.example.ophelia_phamrsolone.service.AppFirebaseMessagingService;
 import com.example.ophelia_phamrsolone.util.LocationHelper;
 import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -68,6 +73,8 @@ public final class MainActivity extends AppCompatActivity {
     private Screen screen = Screen.AUTH;
     private Food selected;
     private Order order;
+    private ShippingInfoDto currentShippingInfo; // F17: đơn hàng thực tế từ API
+    private long pendingOrderIdFromNotification = -1; // F19/F20: deep-link orderId từ FCM
     private int detailQuantity = 1;
     private String detailSelectedSize = "Vừa"; // "Vừa" hoặc "Lớn"
     private String address = "12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM";
@@ -1286,59 +1293,408 @@ public final class MainActivity extends AppCompatActivity {
         put(v);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // F17: Màn Đơn hàng – hiển thị danh sách đơn thực tế + filter tab
+    // ─────────────────────────────────────────────────────────────────────────
     private void orders() {
         View v = getLayoutInflater().inflate(R.layout.screen_orders, content, false);
         LinearLayout ordersContainer = v.findViewById(R.id.ll_orders_container);
-        ordersContainer.removeAllViews();
-
+        ProgressBar pbOrders = v.findViewById(R.id.pb_orders_loading);
+        LinearLayout llEmpty = v.findViewById(R.id.ll_orders_empty);
         boolean isOwner = "Owner".equalsIgnoreCase(TokenManager.getInstance().getUserRole());
 
-        List<Order> list = Arrays.asList(
-            new Order("FD-9982", "Đang giao", foods.get(0)),
-            new Order("FD-9901", "Chờ quán duyệt", foods.get(1)),
-            new Order("FD-9821", "Đã hoàn tất", foods.get(2))
-        );
+        // Tabs
+        TextView tabAll = v.findViewById(R.id.tab_orders_all);
+        TextView tabPending = v.findViewById(R.id.tab_orders_pending);
+        TextView tabDelivering = v.findViewById(R.id.tab_orders_delivering);
+        TextView tabCompleted = v.findViewById(R.id.tab_orders_completed);
+        TextView[] tabs = {tabAll, tabPending, tabDelivering, tabCompleted};
+        String[] statuses = {null, "pending", "delivering", "completed"};
 
-        for (Order o : list) {
-            View card = getLayoutInflater().inflate(R.layout.item_food_card, ordersContainer, false);
-            ImageView ivThumb = card.findViewById(R.id.iv_food_thumb);
-            TextView tvTitle = card.findViewById(R.id.tv_food_title);
-            TextView tvSubtitle = card.findViewById(R.id.tv_food_subtitle);
-            TextView tvPrice = card.findViewById(R.id.tv_food_price);
-            View btnDetail = card.findViewById(R.id.btn_food_detail);
-            View btnAdd = card.findViewById(R.id.btn_food_add);
-
-            if (ivThumb != null) Glide.with(this).load(o.food.imageUrl).centerCrop().into(ivThumb);
-            tvTitle.setText(o.status + " · #" + o.id);
-            tvSubtitle.setText(o.food.restaurant + "\n" + o.food.name);
-            if (tvPrice != null) tvPrice.setText(cash(o.food.price));
-            if (btnDetail instanceof TextView) {
-                ((TextView) btnDetail).setText(isOwner ? "Xử lý đơn" : "Theo dõi");
-            }
-            btnDetail.setOnClickListener(x -> { order = o; show(Screen.ORDER); });
-            if (btnAdd != null) btnAdd.setVisibility(View.GONE);
-            ordersContainer.addView(card);
+        // Helper: highlight tab tích cực
+        Runnable[] selectTab = new Runnable[4];
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            selectTab[i] = () -> {
+                for (int j = 0; j < 4; j++) {
+                    if (tabs[j] == null) continue;
+                    boolean sel = (j == idx);
+                    tabs[j].setBackground(getDrawable(sel ? R.drawable.bg_tab_selected : R.drawable.bg_tab_unselected));
+                    tabs[j].setTextColor(getColor(sel ? R.color.white : R.color.olga_text_secondary));
+                    tabs[j].setTypeface(null, sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                }
+            };
         }
+        selectTab[0].run();
+
+        // Helper: load đơn theo status
+        Runnable[] loadForTab = new Runnable[4];
+        for (int i = 0; i < 4; i++) {
+            final String status = statuses[i];
+            loadForTab[i] = () -> {
+                if (pbOrders != null) pbOrders.setVisibility(View.VISIBLE);
+                ordersContainer.removeAllViews();
+                if (llEmpty != null) llEmpty.setVisibility(View.GONE);
+
+                OrderRepository.OrderCallback<List<ShippingInfoDto>> cb =
+                    new OrderRepository.OrderCallback<List<ShippingInfoDto>>() {
+                        @Override
+                        public void onSuccess(List<ShippingInfoDto> list) {
+                            runOnUiThread(() -> {
+                                if (pbOrders != null) pbOrders.setVisibility(View.GONE);
+                                ordersContainer.removeAllViews();
+                                if (list == null || list.isEmpty()) {
+                                    if (llEmpty != null) llEmpty.setVisibility(View.VISIBLE);
+                                    return;
+                                }
+                                for (ShippingInfoDto si : list) {
+                                    ordersContainer.addView(buildOrderCard(si, isOwner, ordersContainer));
+                                }
+                            });
+                        }
+                        @Override
+                        public void onError(String msg) {
+                            runOnUiThread(() -> {
+                                if (pbOrders != null) pbOrders.setVisibility(View.GONE);
+                                if (llEmpty != null) llEmpty.setVisibility(View.VISIBLE);
+                                toast("Không thể tải đơn hàng. Vui lòng thử lại.");
+                            });
+                        }
+                    };
+
+                if (status == null) {
+                    OrderRepository.getInstance().getAllOrders(cb);
+                } else {
+                    OrderRepository.getInstance().getOrdersByStatus(status, cb);
+                }
+            };
+        }
+
+        // Wire tabs
+        for (int i = 0; i < 4; i++) {
+            if (tabs[i] == null) continue;
+            final int idx = i;
+            tabs[i].setOnClickListener(x -> {
+                selectTab[idx].run();
+                loadForTab[idx].run();
+            });
+        }
+
+        // Refresh button
+        View btnRefresh = v.findViewById(R.id.btn_orders_refresh);
+        if (btnRefresh != null) {
+            final int[] activeTab = {0};
+            for (int i = 0; i < 4; i++) {
+                final int idx = i;
+                if (tabs[i] != null) tabs[i].setOnClickListener(x -> {
+                    activeTab[0] = idx;
+                    selectTab[idx].run();
+                    loadForTab[idx].run();
+                });
+            }
+            btnRefresh.setOnClickListener(x -> loadForTab[activeTab[0]].run());
+        }
+
+        // Initial load – tất cả đơn
+        loadForTab[0].run();
         put(v);
     }
 
+    /** Tạo card hiển thị một đơn hàng */
+    private View buildOrderCard(ShippingInfoDto si, boolean isOwner, ViewGroup parent) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(getDrawable(R.drawable.bg_card));
+        int p = (int) (12 * getResources().getDisplayMetrics().density);
+        int m = (int) (10 * getResources().getDisplayMetrics().density);
+        card.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = m;
+        card.setLayoutParams(lp);
+
+        // Tên nhà hàng
+        TextView tvRest = new TextView(this);
+        tvRest.setText("🏪 " + (si.restaurant != null ? si.restaurant.name : "Nhà hàng"));
+        tvRest.setTextColor(getColor(R.color.olga_text_primary));
+        tvRest.setTextSize(15);
+        tvRest.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.addView(tvRest);
+
+        // Trạng thái + tổng tiền
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, (int)(6*getResources().getDisplayMetrics().density), 0, 0);
+        TextView tvStatus = new TextView(this);
+        LinearLayout.LayoutParams tvStatusLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tvStatus.setLayoutParams(tvStatusLp);
+        tvStatus.setText(statusLabel(si.status));
+        tvStatus.setTextColor(statusColor(si.status));
+        tvStatus.setTextSize(13);
+        row.addView(tvStatus);
+        TextView tvTotal = new TextView(this);
+        tvTotal.setText(si.totalPrice != null ? "₫ " + NumberFormat.getNumberInstance(new Locale("vi","VN")).format(si.totalPrice.longValue()) : "");
+        tvTotal.setTextColor(getColor(R.color.olga_blue));
+        tvTotal.setTextSize(15);
+        tvTotal.setTypeface(null, android.graphics.Typeface.BOLD);
+        row.addView(tvTotal);
+        card.addView(row);
+
+        // Thời gian
+        if (si.orderTime != null) {
+            TextView tvTime = new TextView(this);
+            tvTime.setText("🕒 " + si.orderTime.replace("T", " ").substring(0, Math.min(16, si.orderTime.length())));
+            tvTime.setTextColor(getColor(R.color.olga_text_muted));
+            tvTime.setTextSize(12);
+            tvTime.setPadding(0, (int)(4*getResources().getDisplayMetrics().density), 0, 0);
+            card.addView(tvTime);
+        }
+
+        // Nút xem chi tiết
+        Button btnDetail = new Button(this);
+        btnDetail.setText(isOwner ? "⚡ Xử lý đơn" : "📋 Chi tiết đơn");
+        btnDetail.setBackground(getDrawable(R.drawable.bg_button_primary));
+        btnDetail.setTextColor(getColor(R.color.white));
+        btnDetail.setAllCaps(false);
+        btnDetail.setTextSize(13);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (int)(44*getResources().getDisplayMetrics().density));
+        btnLp.topMargin = (int)(10*getResources().getDisplayMetrics().density);
+        btnDetail.setLayoutParams(btnLp);
+        btnDetail.setOnClickListener(x -> {
+            currentShippingInfo = si;
+            show(Screen.ORDER);
+        });
+        card.addView(btnDetail);
+        return card;
+    }
+
+    /** Nhãn trạng thái tiếng Việt */
+    private String statusLabel(String status) {
+        if (status == null) return "Không rõ";
+        switch (status) {
+            case "Pending": return "⏳ Chờ xác nhận";
+            case "Approved": return "✅ Đã duyệt";
+            case "Delivering": return "🚴 Đang giao";
+            case "Delivered": return "📦 Đã giao";
+            case "Completed": return "🎉 Hoàn thành";
+            default: return status;
+        }
+    }
+
+    /** Màu trạng thái */
+    private int statusColor(String status) {
+        if (status == null) return getColor(R.color.olga_text_muted);
+        switch (status) {
+            case "Pending": return getColor(R.color.olga_gold);
+            case "Approved": return getColor(R.color.olga_green);
+            case "Delivering": return getColor(R.color.olga_blue);
+            case "Delivered": return getColor(R.color.olga_blue_light);
+            case "Completed": return getColor(R.color.olga_green);
+            default: return getColor(R.color.olga_text_secondary);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // F17: Chi tiết đơn hàng – dữ liệu thực tế, F18 entry point
+    // ─────────────────────────────────────────────────────────────────────────
     private void order() {
-        if (order == null) order = new Order("FD-9982", "Đang giao hàng", foods.get(0));
         View v = getLayoutInflater().inflate(R.layout.screen_order_detail, content, false);
 
         TextView tvBack = v.findViewById(R.id.tv_order_detail_back);
         TextView tvStatus = v.findViewById(R.id.tv_order_detail_status);
+        TextView tvBadge = v.findViewById(R.id.tv_order_detail_badge);
+        TextView tvTime = v.findViewById(R.id.tv_order_detail_time);
+        TextView tvPayStatus = v.findViewById(R.id.tv_order_detail_payment_status);
+        TextView tvAddress = v.findViewById(R.id.tv_order_detail_address);
+        TextView tvNote = v.findViewById(R.id.tv_order_detail_note);
         TextView tvRestaurant = v.findViewById(R.id.tv_order_detail_restaurant);
-        TextView tvFood = v.findViewById(R.id.tv_order_detail_food);
+        LinearLayout llItems = v.findViewById(R.id.ll_order_detail_items);
+        TextView tvTotal = v.findViewById(R.id.tv_order_detail_total);
+        Button btnComplete = v.findViewById(R.id.btn_order_detail_complete);
         Button btnRating = v.findViewById(R.id.btn_order_detail_rating);
+        Button btnOwnerAction = v.findViewById(R.id.btn_order_detail_owner_action);
+        ProgressBar pbDetail = new ProgressBar(this);
 
-        tvBack.setText("← Chi tiết đơn hàng #" + order.id);
+        boolean isOwner = "Owner".equalsIgnoreCase(TokenManager.getInstance().getUserRole());
+
         tvBack.setOnClickListener(x -> show(Screen.ORDERS));
-        tvStatus.setText("Trạng thái: " + order.status);
-        tvRestaurant.setText("🏪 " + order.food.restaurant);
-        tvFood.setText("🍽️ " + order.food.name);
-        btnRating.setOnClickListener(x -> show(Screen.RATING));
+
+        // Hàm populate UI từ ShippingInfoDto
+        java.util.function.Consumer<ShippingInfoDto> populate = si -> runOnUiThread(() -> {
+            String sid = si.id != null ? "#" + si.id : "";
+            tvBack.setText("← Chi tiết đơn hàng " + sid);
+
+            // Status
+            if (tvStatus != null) tvStatus.setText(statusLabel(si.status));
+            if (tvBadge != null) {
+                tvBadge.setText(si.status != null ? si.status : "");
+                tvBadge.setTextColor(statusColor(si.status));
+            }
+
+            // Thời gian
+            if (tvTime != null && si.orderTime != null) {
+                String t = si.orderTime.replace("T", " ");
+                tvTime.setText("🕒 " + t.substring(0, Math.min(16, t.length())));
+            }
+
+            // Thanh toán
+            if (tvPayStatus != null) {
+                String pm = si.paymentMethod != null ? si.paymentMethod : "Tiền mặt";
+                tvPayStatus.setText("💳 Thanh toán: " + pm);
+            }
+
+            // Địa chỉ
+            if (tvAddress != null && si.address != null) {
+                String addr = si.address.name != null ? si.address.name : "";
+                tvAddress.setText(addr);
+            }
+
+            // Ghi chú
+            if (tvNote != null) {
+                if (si.userNote != null && !si.userNote.isEmpty()) {
+                    tvNote.setText("📝 Ghi chú: " + si.userNote);
+                    tvNote.setVisibility(View.VISIBLE);
+                } else {
+                    tvNote.setVisibility(View.GONE);
+                }
+            }
+
+            // Nhà hàng
+            if (tvRestaurant != null && si.restaurant != null) {
+                tvRestaurant.setText("🏪 " + si.restaurant.name);
+            }
+
+            // Danh sách món
+            if (llItems != null) {
+                llItems.removeAllViews();
+                if (si.shippingInfoDetails != null) {
+                    for (CartOrderDetailDto detail : si.shippingInfoDetails) {
+                        LinearLayout row2 = new LinearLayout(this);
+                        row2.setOrientation(LinearLayout.HORIZONTAL);
+                        int dp4 = (int)(4*getResources().getDisplayMetrics().density);
+                        row2.setPadding(0, dp4, 0, dp4);
+
+                        TextView tvFoodName = new TextView(this);
+                        LinearLayout.LayoutParams fnLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                        tvFoodName.setLayoutParams(fnLp);
+                        String fname = (detail.foodItem != null && detail.foodItem.foodName != null) ? detail.foodItem.foodName : "Món ăn";
+                        int qty = detail.amount != null ? detail.amount : 1;
+                        tvFoodName.setText("🍽️ " + fname + " x" + qty);
+                        tvFoodName.setTextColor(getColor(R.color.olga_text_secondary));
+                        tvFoodName.setTextSize(13);
+                        row2.addView(tvFoodName);
+
+                        if (detail.foodItem != null && detail.foodItem.price != null) {
+                            TextView tvFoodPrice = new TextView(this);
+                            long lineTotal = (long)(detail.foodItem.price * qty);
+                            tvFoodPrice.setText("₫ " + NumberFormat.getNumberInstance(new Locale("vi","VN")).format(lineTotal));
+                            tvFoodPrice.setTextColor(getColor(R.color.olga_text_primary));
+                            tvFoodPrice.setTextSize(13);
+                            tvFoodPrice.setTypeface(null, android.graphics.Typeface.BOLD);
+                            row2.addView(tvFoodPrice);
+                        }
+                        llItems.addView(row2);
+                    }
+                }
+            }
+
+            // Tổng tiền
+            if (tvTotal != null && si.totalPrice != null) {
+                tvTotal.setText("₫ " + NumberFormat.getNumberInstance(new Locale("vi","VN")).format(si.totalPrice.longValue()));
+            }
+
+            // Nút Xác nhận hoàn tất (Khách hàng, khi trạng thái Delivered)
+            if (!isOwner && "Delivered".equals(si.status)) {
+                if (btnComplete != null) {
+                    btnComplete.setVisibility(View.VISIBLE);
+                    btnComplete.setOnClickListener(x -> {
+                        if (si.id == null) return;
+                        OrderRepository.getInstance().setCompleted(si.id, new OrderRepository.SimpleCallback() {
+                            @Override public void onSuccess() {
+                                runOnUiThread(() -> {
+                                    toast("✅ Đã xác nhận nhận hàng thành công!");
+                                    show(Screen.ORDERS);
+                                });
+                            }
+                            @Override public void onError(String msg) {
+                                runOnUiThread(() -> toast("Lỗi: " + msg));
+                            }
+                        });
+                    });
+                }
+            } else {
+                if (btnComplete != null) btnComplete.setVisibility(View.GONE);
+            }
+
+            // Nút Đánh giá (khi Completed)
+            if (!isOwner && "Completed".equals(si.status)) {
+                if (btnRating != null) {
+                    btnRating.setVisibility(View.VISIBLE);
+                    btnRating.setOnClickListener(x -> {
+                        currentShippingInfo = si;
+                        show(Screen.RATING);
+                    });
+                }
+            } else {
+                if (btnRating != null) btnRating.setVisibility(View.GONE);
+            }
+
+            // Nút chủ quán (nếu là Owner)
+            if (isOwner && btnOwnerAction != null) {
+                String nextStatus = nextStatus(si.status);
+                if (nextStatus != null) {
+                    btnOwnerAction.setVisibility(View.VISIBLE);
+                    btnOwnerAction.setText("⚡ Chuyển sang: " + statusLabel(nextStatus));
+                } else {
+                    btnOwnerAction.setVisibility(View.GONE);
+                }
+            } else if (btnOwnerAction != null) {
+                btnOwnerAction.setVisibility(View.GONE);
+            }
+        });
+
+        // Nếu đã có ShippingInfoDto thực tế, dùng luôn; nếu chưa thì dùng order fallback
+        if (currentShippingInfo != null) {
+            populate.accept(currentShippingInfo);
+        } else if (currentShippingInfo == null && order != null) {
+            // Fallback: hiển thị thông tin cơ bản từ Order cũ
+            tvBack.setText("← Chi tiết đơn hàng #" + order.id);
+            if (tvStatus != null) tvStatus.setText(order.status);
+            if (tvRestaurant != null) tvRestaurant.setText("🏪 " + order.food.restaurant);
+            if (btnRating != null) btnRating.setOnClickListener(x -> show(Screen.RATING));
+        } else {
+            tvBack.setText("← Chi tiết đơn hàng");
+            if (tvStatus != null) tvStatus.setText("Đang tải...");
+        }
+
+        // Nếu có orderId từ FCM notification, load chi tiết đơn thực tế
+        if (pendingOrderIdFromNotification > 0) {
+            long oid = pendingOrderIdFromNotification;
+            pendingOrderIdFromNotification = -1;
+            OrderRepository.getInstance().getOrderDetail(oid, new OrderRepository.OrderCallback<ShippingInfoDto>() {
+                @Override public void onSuccess(ShippingInfoDto si) {
+                    currentShippingInfo = si;
+                    populate.accept(si);
+                }
+                @Override public void onError(String msg) {
+                    runOnUiThread(() -> toast("Không thể tải đơn: " + msg));
+                }
+            });
+        }
+
         put(v);
+    }
+
+    /** Trạng thái kế tiếp (cho Owner) */
+    private String nextStatus(String current) {
+        if (current == null) return null;
+        switch (current) {
+            case "Pending": return "Approved";
+            case "Approved": return "Delivering";
+            case "Delivering": return "Delivered";
+            default: return null;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1512,6 +1868,25 @@ public final class MainActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+
+        // F19: Xử lý FCM deep-link khi click notification
+        String targetScreen = intent.getStringExtra(AppFirebaseMessagingService.EXTRA_TARGET_SCREEN);
+        String extraOrderId = intent.getStringExtra(AppFirebaseMessagingService.EXTRA_ORDER_ID);
+        if (targetScreen != null && signedIn) {
+            if ("ORDER_DETAIL".equals(targetScreen) && extraOrderId != null) {
+                try {
+                    pendingOrderIdFromNotification = Long.parseLong(extraOrderId);
+                } catch (NumberFormatException ignored) {}
+                currentShippingInfo = null;
+                show(Screen.ORDER);
+                return;
+            } else if ("NOTIFICATIONS".equals(targetScreen)) {
+                show(Screen.NOTIFICATIONS);
+                return;
+            }
+        }
+
+        // F16: ZaloPay deep-link
         ZaloPayHelper.getInstance().handleDeepLink(intent, new ZaloPayHelper.ZaloPayPaymentListener() {
             @Override
             public void onPaymentSuccess(String appTransId) {
@@ -1535,9 +1910,140 @@ public final class MainActivity extends AppCompatActivity {
         });
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // F20: Màn danh sách thông báo – real data + markAsRead + deep-link
+    // ─────────────────────────────────────────────────────────────────────────
     private void notifications() {
         View v = getLayoutInflater().inflate(R.layout.screen_notifications, content, false);
+        LinearLayout llNoti = v.findViewById(R.id.ll_noti_container);
+        ProgressBar pbNoti = v.findViewById(R.id.pb_noti_loading);
+        LinearLayout llEmpty = v.findViewById(R.id.ll_noti_empty);
+        View btnRefresh = v.findViewById(R.id.btn_noti_refresh);
+
+        Runnable loadNotis = () -> {
+            if (pbNoti != null) pbNoti.setVisibility(View.VISIBLE);
+            if (llNoti != null) llNoti.removeAllViews();
+            if (llEmpty != null) llEmpty.setVisibility(View.GONE);
+
+            NotificationRepository.getInstance().getNotifications(
+                new NotificationRepository.NotificationCallback<List<NotificationDto>>() {
+                    @Override
+                    public void onSuccess(List<NotificationDto> list) {
+                        runOnUiThread(() -> {
+                            if (pbNoti != null) pbNoti.setVisibility(View.GONE);
+                            if (llNoti == null) return;
+                            llNoti.removeAllViews();
+                            if (list == null || list.isEmpty()) {
+                                if (llEmpty != null) llEmpty.setVisibility(View.VISIBLE);
+                                return;
+                            }
+                            for (NotificationDto n : list) {
+                                llNoti.addView(buildNotificationCard(n, llNoti));
+                            }
+                        });
+                    }
+                    @Override
+                    public void onError(String msg) {
+                        runOnUiThread(() -> {
+                            if (pbNoti != null) pbNoti.setVisibility(View.GONE);
+                            if (llEmpty != null) llEmpty.setVisibility(View.VISIBLE);
+                            toast("Không thể tải thông báo.");
+                        });
+                    }
+                });
+        };
+
+        if (btnRefresh != null) btnRefresh.setOnClickListener(x -> loadNotis.run());
+        loadNotis.run();
         put(v);
+    }
+
+    /** Tạo card thông báo */
+    private View buildNotificationCard(NotificationDto n, ViewGroup parent) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(getDrawable(R.drawable.bg_card));
+        int dp = (int)(12 * getResources().getDisplayMetrics().density);
+        int dm = (int)(8 * getResources().getDisplayMetrics().density);
+        card.setPadding(dp, dp, dp, dp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dm;
+        card.setLayoutParams(lp);
+
+        // Chưa đọc → tô đậm hơn
+        boolean unread = Boolean.FALSE.equals(n.isRead);
+
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView tvTitle = new TextView(this);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tvTitle.setLayoutParams(tLp);
+        tvTitle.setText((unread ? "🔔 " : "🔕 ") + (n.title != null ? n.title : "Thông báo"));
+        tvTitle.setTextColor(getColor(R.color.olga_text_primary));
+        tvTitle.setTextSize(14);
+        tvTitle.setTypeface(null, unread ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        headerRow.addView(tvTitle);
+
+        if (unread) {
+            View dot = new View(this);
+            int dotSz = (int)(8 * getResources().getDisplayMetrics().density);
+            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dotSz, dotSz);
+            dotLp.gravity = android.view.Gravity.CENTER_VERTICAL;
+            dotLp.leftMargin = (int)(6 * getResources().getDisplayMetrics().density);
+            dot.setLayoutParams(dotLp);
+            dot.setBackground(getDrawable(R.drawable.dot_unread));
+            headerRow.addView(dot);
+        }
+        card.addView(headerRow);
+
+        if (n.content != null && !n.content.isEmpty()) {
+            TextView tvContent = new TextView(this);
+            tvContent.setText(n.content);
+            tvContent.setTextColor(getColor(R.color.olga_text_secondary));
+            tvContent.setTextSize(13);
+            tvContent.setPadding(0, (int)(4*getResources().getDisplayMetrics().density), 0, 0);
+            card.addView(tvContent);
+        }
+
+        if (n.dateTime != null) {
+            TextView tvDate = new TextView(this);
+            String dt = n.dateTime.replace("T", " ");
+            tvDate.setText("🕒 " + dt.substring(0, Math.min(16, dt.length())));
+            tvDate.setTextColor(getColor(R.color.olga_text_muted));
+            tvDate.setTextSize(11);
+            tvDate.setPadding(0, (int)(4*getResources().getDisplayMetrics().density), 0, 0);
+            card.addView(tvDate);
+        }
+
+        // Click: markAsRead + nếu có orderId trong content thì navigate
+        card.setClickable(true);
+        card.setBackground(getDrawable(R.drawable.bg_card));
+        card.setOnClickListener(x -> {
+            if (n.id != null && unread) {
+                NotificationRepository.getInstance().markAsRead(n.id, null);
+            }
+            // Thử parse orderId từ content (backend thường gửi kèm)
+            if (n.content != null) {
+                try {
+                    java.util.regex.Matcher m = java.util.regex.Pattern
+                            .compile("(?:đơn|order)[^\\d]*(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                            .matcher(n.content);
+                    if (m.find()) {
+                        long oid = Long.parseLong(m.group(1));
+                        pendingOrderIdFromNotification = oid;
+                        currentShippingInfo = null;
+                        show(Screen.ORDER);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+            }
+            toast(n.title != null ? n.title : "Thông báo đã được đọc");
+        });
+
+        return card;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1688,8 +2194,30 @@ public final class MainActivity extends AppCompatActivity {
 
         v.findViewById(R.id.btn_rating_submit).setOnClickListener(x -> {
             String comment = etComment != null ? etComment.getText().toString().trim() : "";
-            toast("Cảm ơn bạn đã gửi đánh giá " + selectedRating[0] + " sao cho CrypterFood!");
-            show(Screen.HOME);
+            // F18: Gửi đánh giá thực tế lên API nếu có ShippingInfoDto
+            if (currentShippingInfo != null && currentShippingInfo.id != null) {
+                long oid = currentShippingInfo.id;
+                v.findViewById(R.id.btn_rating_submit).setEnabled(false);
+                OrderRepository.getInstance().rateOrder(oid, selectedRating[0], comment,
+                    new OrderRepository.SimpleCallback() {
+                        @Override public void onSuccess() {
+                            runOnUiThread(() -> {
+                                toast("✅ Cảm ơn bạn đã đánh giá " + selectedRating[0] + " sao!");
+                                currentShippingInfo = null;
+                                show(Screen.ORDERS);
+                            });
+                        }
+                        @Override public void onError(String msg) {
+                            runOnUiThread(() -> {
+                                v.findViewById(R.id.btn_rating_submit).setEnabled(true);
+                                toast("Gửi đánh giá thất bại: " + msg);
+                            });
+                        }
+                    });
+            } else {
+                toast("Cảm ơn bạn đã gửi đánh giá " + selectedRating[0] + " sao cho CrypterFood!");
+                show(Screen.HOME);
+            }
         });
         put(v);
     }
