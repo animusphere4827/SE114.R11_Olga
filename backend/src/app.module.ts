@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { AllExceptionsFilter } from './common/http-exception.filter';
 import { FirebaseAuthGuard } from './auth/firebase-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { validateEnv } from './config/env';
@@ -37,6 +38,8 @@ import { PaymentsModule } from './payments/payments.module';
     // Thứ tự quan trọng: xác thực token trước, rồi mới kiểm tra role
     { provide: APP_GUARD, useClass: FirebaseAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    // R07: mọi lỗi trả về cùng định dạng {statusCode, error, message, details?, path, timestamp}
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
 export class AppModule { }
