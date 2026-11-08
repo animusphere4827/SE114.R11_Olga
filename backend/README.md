@@ -30,22 +30,40 @@ App đăng nhập bằng Firebase Auth, lấy ID token rồi gửi kèm mọi re
 Authorization: Bearer <Firebase ID token>
 ```
 
-Mọi route đều yêu cầu token, trừ route gắn `@Public()` (hiện chỉ có `/health`). Gọi `GET /api/users/me` sau khi đăng nhập để tạo hoặc lấy user tương ứng trong PostgreSQL.
+Mọi route đều yêu cầu token, trừ route gắn `@Public()`: `/health`, `GET /api/categories`, 3 API `fooditems/recommended/*` và `POST /api/payments/zalopay/callback` (ZaloPay gọi, kiểm tra MAC key2).
+Sau khi đăng nhập lần đầu, app gọi `POST /api/users/register` để tạo user; các lần sau gọi `GET /api/users/info` để lấy role.
+
+Mọi lỗi trả về cùng định dạng `{ statusCode, error, message, details?, path, timestamp }` (`src/common/http-exception.filter.ts`).
+
+Lấy ID token để test API bằng Postman (xem `../docs/TEST_PLAN.md`):
+
+```bash
+node --env-file=.env dev-token.mjs <uid> <+84...>
+```
 
 ## Cấu trúc thư mục
 
 ```
 src/
   main.ts              Khởi động app, prefix /api, Swagger, CORS
-  app.module.ts        Gộp các module, bật guard xác thực toàn cục
+  app.module.ts        Gộp các module, guard xác thực + role toàn cục, filter lỗi
   config/env.ts        Kiểm tra biến môi trường bằng Zod
-  prisma/              PrismaService (kết nối PostgreSQL)
-  firebase/            Khởi tạo Firebase Admin SDK
-  auth/                Guard verify ID token, decorator @Public, @CurrentUser
+  common/              Swagger helper (api-docs), serialize, http-exception.filter
+  prisma/              PrismaService (kết nối PostgreSQL / Supabase)
+  firebase/            Firebase Admin (Auth + Messaging)
+  auth/                FirebaseAuthGuard, RolesGuard, @Public, @CurrentDbUser
+  users/               register, info, me, device-token, ownedrestaurant
+  fooditems/           danh sách, chi tiết, gợi ý, ratings, POST/PUT món (Owner)
+  categories/          GET categories
+  images/, storage/    Upload ảnh lên Supabase Storage
+  cart/                Giỏ hàng theo nhà hàng
+  shippinginfo/        Tạo đơn, vòng đời đơn, đánh giá, lịch sử trạng thái
+  payments/            ZaloPay: tạo giao dịch + callback
+  notifications/       Thông báo trong DB + push FCM
+  ratings/             Đánh giá của quán
   health/              GET /health
-  users/               GET /api/users/me
 prisma/schema.prisma   Định nghĩa bảng
-test/                  Unit test (Jest)
+test/                  Unit test (Jest, mock Prisma) – xem ../docs/TEST_PLAN.md
 ```
 
 ## Lệnh thường dùng
