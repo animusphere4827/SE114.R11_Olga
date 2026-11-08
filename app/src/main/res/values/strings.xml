@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">CrypterFood</string>
+
+    <!-- R11: StateView dùng chung -->
+    <string name="state_empty_default">Chưa có dữ liệu</string>
+    <string name="state_retry">Thử lại</string>
+    <string name="state_error_network">Không kết nối được máy chủ. Vui lòng kiểm tra mạng.</string>
 </resources>
