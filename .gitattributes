@@ -1,0 +1,37 @@
+# R02 – Chuẩn hóa line ending & file nhị phân
+#
+# Lưu ý: CHƯA bật "* text=auto" cho toàn repo vì ~100 file đang lưu CRLF trong Git;
+# bật lên sẽ làm mọi file đó hiện "modified" và gây conflict với nhánh đang làm.
+# Khi cả nhóm đã merge hết, một người chạy một lần:
+#   git add --renormalize . && git commit -m "chore: renormalize line endings"
+# rồi bỏ comment dòng dưới.
+# * text=auto
+
+# Script shell phải là LF để chạy được trong Docker/Linux (Azure)
+*.sh        text eol=lf
+gradlew     text eol=lf
+Dockerfile  text eol=lf
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+
+# File nhị phân: không diff, không đổi line ending
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.webp   binary
+*.gif    binary
+*.ico    binary
+*.jar    binary
+*.aar    binary
+*.apk    binary
+*.aab    binary
+*.keystore binary
+*.jks    binary
+*.xlsx   binary
+*.docx   binary
+*.pptx   binary
+*.pdf    binary
+*.pgerd  binary
+
+# File sinh tự động: thu gọn trong diff của PR
+backend/package-lock.json linguist-generated=true -diff
