@@ -44,10 +44,12 @@ public class ErrorInterceptor implements Interceptor {
         }
 
         int code = response.code();
-        if (code == 401) {
+        if (code == 401 && request.header("Authorization") != null
+                && request.header("Authorization").equals("Bearer " + TokenManager.getInstance().getToken())) {
             Log.w(TAG, "401 Unauthorized: Phiên làm việc đã hết hạn hoặc chưa đăng nhập.");
             try {
                 TokenManager.getInstance().clear();
+                com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
             } catch (Exception ignored) {}
 
             if (sessionExpiredListener != null) {

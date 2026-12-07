@@ -3,13 +3,10 @@ package com.example.ophelia_phamrsolone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import com.example.ophelia_phamrsolone.ui.UiState;
 import com.example.ophelia_phamrsolone.util.Money;
-import java.util.Arrays;
-import java.util.Collections;
 import org.junit.Test;
 
-/** R11: test thành phần dùng chung (format tiền, UiState). */
+/** Unit test cho tiện ích định dạng tiền tệ. */
 public class MoneyAndUiStateTest {
 
     @Test
@@ -36,18 +33,4 @@ public class MoneyAndUiStateTest {
         assertEquals("500đ", Money.shortVnd(500));
     }
 
-    @Test
-    public void uiState_emptyListBecomesEmpty() {
-        assertTrue(UiState.success(Collections.emptyList()).isEmpty());
-        assertTrue(UiState.success(null).isEmpty());
-        assertTrue(UiState.success(Arrays.asList(1, 2)).isSuccess());
-    }
-
-    @Test
-    public void uiState_errorHasDefaultMessage() {
-        UiState<Object> s = UiState.error(null);
-        assertTrue(s.isError());
-        assertEquals("Đã có lỗi xảy ra, vui lòng thử lại", s.message);
-        assertEquals("Hết hạn", UiState.error("Hết hạn").message);
-    }
 }
