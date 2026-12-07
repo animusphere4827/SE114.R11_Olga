@@ -62,7 +62,35 @@ public class OrderRepository {
         });
     }
 
-    /** Lấy đơn hàng lọc theo trạng thái: pending, delivering, completed... */
+    /** Đơn theo trạng thái của chính quán chủ sở hữu; quyền sở hữu được backend xác thực. */
+    public void getOwnerOrdersByStatus(String status, OrderCallback<List<ShippingInfoDto>> cb) {
+        ApiClient.getInstance().getOrderApi().getOwnerOrdersByStatus(status).enqueue(new Callback<List<ShippingInfoDto>>() {
+            @Override public void onResponse(Call<List<ShippingInfoDto>> call, Response<List<ShippingInfoDto>> res) {
+                if (res.isSuccessful() && res.body() != null) cb.onSuccess(res.body());
+                else cb.onError("Không thể tải đơn của quán (HTTP " + res.code() + ")");
+            }
+            @Override public void onFailure(Call<List<ShippingInfoDto>> call, Throwable t) {
+                cb.onError("Lỗi kết nối: " + t.getMessage());
+            }
+        });
+    }
+
+    public void updateOwnerOrder(long orderId, String nextStatus, SimpleCallback cb) {
+        Call<Void> call;
+        if ("Approved".equals(nextStatus)) call = ApiClient.getInstance().getOrderApi().approveOrder(orderId);
+        else if ("Delivering".equals(nextStatus)) call = ApiClient.getInstance().getOrderApi().deliverOrder(orderId);
+        else if ("Delivered".equals(nextStatus)) call = ApiClient.getInstance().getOrderApi().setDelivered(orderId);
+        else { cb.onError("Trạng thái không hợp lệ"); return; }
+        call.enqueue(new Callback<Void>() {
+            @Override public void onResponse(Call<Void> c, Response<Void> res) {
+                if (res.isSuccessful()) cb.onSuccess();
+                else cb.onError("Không thể cập nhật đơn (HTTP " + res.code() + ")");
+            }
+            @Override public void onFailure(Call<Void> c, Throwable t) { cb.onError("Lỗi kết nối: " + t.getMessage()); }
+        });
+    }
+
+    /** Lấy đơn hàng lọc theo trạng thái cho khách hàng. */
     public void getOrdersByStatus(String status, OrderCallback<List<ShippingInfoDto>> cb) {
         ApiClient.getInstance().getOrderApi().getOrdersByStatus(status).enqueue(new Callback<List<ShippingInfoDto>>() {
             @Override

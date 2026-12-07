@@ -28,6 +28,9 @@ public class ShippingInfoDto {
     @SerializedName("paymentMethod")
     public String paymentMethod;
 
+    @SerializedName("paymentStatus")
+    public String paymentStatus;
+
     @SerializedName("address")
     public AddressDto address;
 

@@ -21,6 +21,20 @@ public interface FoodApiService {
     @GET("fooditems")
     Call<List<FoodItemDetailDto>> list();
 
+    @GET("fooditems")
+    Call<List<FoodItemDetailDto>> list(@Query("pageNumber") int page, @Query("pageSize") int size,
+                                      @Query("nameContains") String keyword);
+
+    @GET("fooditems/recommended/bylocation")
+    Call<List<FoodNearbyDto>> getRecommendedByLocation(@Query("longitude") Double longitude,
+        @Query("latitude") Double latitude, @Query("pageNumber") int page, @Query("pageSize") int size);
+
+    @GET("fooditems/recommended/bysoldamount")
+    Call<List<FoodNearbyDto>> getRecommendedBySoldAmount(@Query("pageNumber") int page, @Query("pageSize") int size);
+
+    @GET("fooditems/recommended/byrating")
+    Call<List<FoodNearbyDto>> getRecommendedByRating(@Query("pageNumber") int page, @Query("pageSize") int size);
+
     /** Lấy danh sách món gần bạn: GET /api/fooditems/recommended/bylocation */
     @GET("fooditems/recommended/bylocation")
     Call<List<FoodNearbyDto>> getRecommendedByLocation(

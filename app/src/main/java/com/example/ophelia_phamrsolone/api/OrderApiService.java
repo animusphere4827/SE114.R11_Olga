@@ -28,7 +28,20 @@ public interface OrderApiService {
     @GET("shippinginfo/detail/{id}")
     Call<ShippingInfoDto> getOrderDetail(@Path("id") long id);
 
-    /** Lấy đơn hàng theo trạng thái: pending | delivering | completed */
+    /** Chủ quán: đơn theo trạng thái, scope tại backend theo quán sở hữu. */
+    @GET("shippinginfo/owner/{status}")
+    Call<List<ShippingInfoDto>> getOwnerOrdersByStatus(@Path("status") String status);
+
+    @POST("shippinginfo/{id}/approve")
+    Call<Void> approveOrder(@Path("id") long id);
+
+    @POST("shippinginfo/{id}/deliver")
+    Call<Void> deliverOrder(@Path("id") long id);
+
+    @POST("shippinginfo/{id}/setdelivered")
+    Call<Void> setDelivered(@Path("id") long id);
+
+    /** Lấy đơn hàng theo trạng thái cho khách */
     @GET("shippinginfo/{status}")
     Call<List<ShippingInfoDto>> getOrdersByStatus(@Path("status") String status);
 
