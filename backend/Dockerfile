@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
+# prisma generate (postinstall) doc tsconfig de sinh client CommonJS, import khong duoi .ts
+COPY tsconfig*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build && npm prune --omit=dev

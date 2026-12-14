@@ -1,6 +1,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // Build Docker chay "prisma generate" truoc khi co tsconfig.json nen phai ghi ro CommonJS
+  moduleFormat = "cjs"
 }
 
 datasource db {
