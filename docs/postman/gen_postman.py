@@ -150,5 +150,5 @@ with open(os.path.join(out, 'CrypterFood.postman_collection.json'), 'w', encodin
 with open(os.path.join(out, 'local.postman_environment.json'), 'w', encoding='utf-8') as f:
     json.dump(env('CrypterFood local', 'http://localhost:3000/api'), f, ensure_ascii=False, indent=2)
 with open(os.path.join(out, 'staging.postman_environment.json'), 'w', encoding='utf-8') as f:
-    json.dump(env('CrypterFood staging (Azure)', 'https://olga-effrexdwfeh4gbc5.southeastasia-01.azurewebsites.net/api'), f, ensure_ascii=False, indent=2)
+    json.dump(env('CrypterFood staging (Azure)', 'https://backend-production-0284fe1d.up.railway.app/api'), f, ensure_ascii=False, indent=2)
 print(sum(len(i) for _, i in folders), 'requests')
