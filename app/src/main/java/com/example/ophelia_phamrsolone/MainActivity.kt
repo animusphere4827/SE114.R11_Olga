@@ -28,7 +28,6 @@ import com.example.ophelia_phamrsolone.api.*
 import com.example.ophelia_phamrsolone.api.dto.*
 import com.example.ophelia_phamrsolone.repository.*
 import com.example.ophelia_phamrsolone.repository.AuthRepository.AuthCallback
-import com.example.ophelia_phamrsolone.repository.AuthRepository.OtpCallback
 import com.example.ophelia_phamrsolone.repository.NotificationRepository.NotificationCallback
 import com.example.ophelia_phamrsolone.repository.OrderRepository.OrderCallback
 import com.example.ophelia_phamrsolone.api.ErrorInterceptor.OnSessionExpiredListener
@@ -64,7 +63,7 @@ import java.util.Locale
  * Kryptchi - Food Delivery Android Application.
  * Kết nối với REST backend qua Retrofit (Azure Live Backend).
  * Tích hợp đầy đủ F01 - F16:
- * - F05: Đăng ký với SMS OTP
+ * - F05: Đăng ký bằng email + mật khẩu
  * - F06: Đăng nhập, Auto-login, Phân quyền Role (User vs Owner)
  * - F07/F19: Thông báo đơn hàng khi app đang mở
  * - F08: Màn hồ sơ hiển thị dữ liệu thật
@@ -325,7 +324,6 @@ class MainActivity : ComponentActivity() {
     // F06: AUTH – Đăng nhập tài khoản & Điều hướng Role
     // ─────────────────────────────────────────────────────────────────────────
     private fun auth() {
-        var otpPhone: String? = null
         val repo = AuthRepository.getInstance()
         fun callback(done: () -> Unit) = object : AuthCallback {
             override fun onSuccess(info: UserInfoDto) {
@@ -340,18 +338,7 @@ class MainActivity : ComponentActivity() {
         }
         page = {
             AuthScreen(
-                onSendOtp = { phone, done ->
-                    repo.sendVerificationCode(phone, object : OtpCallback {
-                        override fun onCodeSent() { otpPhone = repo.normalizePhoneNumber(phone); done(); toast("Đã gửi mã OTP") }
-                        override fun onError(message: String?) { done(); toast(message) }
-                    })
-                },
-                onLogin = { phone, otp, done ->
-                    if (repo.normalizePhoneNumber(phone) != otpPhone) {
-                        done()
-                        toast("Vui lòng gửi OTP cho số điện thoại này")
-                    } else repo.verifyOtpAndLogin(otp, phone, callback(done))
-                },
+                onLogin = { email, password, done -> repo.login(email, password, callback(done)) },
                 onRegister = { show(Screen.REGISTER) },
                 onBrowse = { show(Screen.HOME); fetchFoodsFromApi() },
             )
@@ -361,25 +348,15 @@ class MainActivity : ComponentActivity() {
 
 
     // ─────────────────────────────────────────────────────────────────────────
-    // F05: REGISTER – Màn đăng ký tài khoản với xác thực SMS OTP
+    // F05: REGISTER – Màn đăng ký tài khoản bằng email + mật khẩu
     // ─────────────────────────────────────────────────────────────────────────
     private fun register() {
-        var otpPhone: String? = null
         val repo = AuthRepository.getInstance()
         page = {
             RegisterScreen(
                 onBack = { show(Screen.AUTH) },
-                onSendOtp = { phone, done ->
-                    repo.sendVerificationCode(phone, object : OtpCallback {
-                        override fun onCodeSent() { otpPhone = repo.normalizePhoneNumber(phone); done(); toast("Đã gửi mã OTP") }
-                        override fun onError(message: String?) { done(); toast(message) }
-                    })
-                },
-                onRegister = { name, phone, role, otp, done ->
-                    if (name.isBlank() || repo.normalizePhoneNumber(phone) != otpPhone) {
-                        done()
-                        toast("Vui lòng nhập tên và xác thực số điện thoại đã chọn")
-                    } else repo.verifyOtpAndRegister(otp, name.trim(), role, phone,
+                onRegister = { name, phone, role, email, password, done ->
+                    repo.register(email, password, name, role, phone,
                         object : AuthCallback {
                             override fun onSuccess(info: UserInfoDto) {
                                 done()

@@ -2,21 +2,21 @@ package com.example.ophelia_phamrsolone.api.dto;
 
 import com.google.gson.annotations.SerializedName;
 
-/** Body của các route auth/otp, auth/verify và auth/refresh. Trường null không được gửi đi. */
+/** Body của các route auth/signup, auth/login và auth/refresh. Trường null không được gửi đi. */
 public class AuthRequestDto {
-    @SerializedName("phone")
-    public String phone;
+    @SerializedName("email")
+    public String email;
 
-    @SerializedName("otp")
-    public String otp;
+    @SerializedName("password")
+    public String password;
 
     @SerializedName("refreshToken")
     public String refreshToken;
 
-    public static AuthRequestDto otp(String phone, String otp) {
+    public static AuthRequestDto credentials(String email, String password) {
         AuthRequestDto body = new AuthRequestDto();
-        body.phone = phone;
-        body.otp = otp;
+        body.email = email;
+        body.password = password;
         return body;
     }
 

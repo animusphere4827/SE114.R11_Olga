@@ -9,25 +9,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun RegisterScreen(
     onBack: () -> Unit,
-    onSendOtp: (phone: String, onFinished: () -> Unit) -> Unit,
-    onRegister: (name: String, phone: String, role: String, otp: String, onFinished: () -> Unit) -> Unit,
+    onRegister: (
+        name: String, phone: String, role: String, email: String, password: String, onFinished: () -> Unit,
+    ) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
-    var otp by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var role by rememberSaveable { mutableStateOf("User") }
-    var sending by remember { mutableStateOf(false) }
     var submitting by remember { mutableStateOf(false) }
 
     AccountPage {
         ReturnButton("Về đăng nhập", onBack)
-        AccountHeader("Tạo tài khoản", "Xác thực số điện thoại để bắt đầu.")
+        AccountHeader("Tạo tài khoản", "Đăng ký bằng email và mật khẩu để bắt đầu.")
         AccountForm {
             AccountField(name, { name = it }, "Họ và tên", enabled = !submitting)
             Text("Loại tài khoản", style = MaterialTheme.typography.labelLarge)
@@ -36,14 +38,13 @@ fun RegisterScreen(
                 AccountRole("Chủ quán", role == "Owner", !submitting, Modifier.weight(1f)) { role = "Owner" }
             }
             HorizontalDivider()
-            PhoneOtpFields(phone, { phone = it }, otp, { otp = it }, sending, submitting) {
-                sending = true
-                onSendOtp(phone.trim()) { sending = false }
-            }
+            AccountField(phone, { phone = it }, "Số điện thoại liên hệ", KeyboardType.Phone, !submitting)
+            EmailPasswordFields(email, { email = it }, password, { password = it }, !submitting,
+                passwordLabel = "Mật khẩu (ít nhất 6 ký tự)")
             AccountAction("Tạo tài khoản", "Đang tạo tài khoản…", submitting,
-                !sending && name.isNotBlank() && phone.isNotBlank()) {
+                name.isNotBlank() && phone.isNotBlank() && email.isNotBlank() && password.isNotEmpty()) {
                 submitting = true
-                onRegister(name.trim(), phone.trim(), role, otp) { submitting = false }
+                onRegister(name.trim(), phone.trim(), role, email.trim(), password) { submitting = false }
             }
         }
     }
@@ -74,7 +75,7 @@ private fun AccountRole(label: String, selected: Boolean, enabled: Boolean, modi
 private fun RegisterPreview() {
     CrypterTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            RegisterScreen(onBack = {}, onSendOtp = { _, _ -> }, onRegister = { _, _, _, _, _ -> })
+            RegisterScreen(onBack = {}, onRegister = { _, _, _, _, _, _ -> })
         }
     }
 }

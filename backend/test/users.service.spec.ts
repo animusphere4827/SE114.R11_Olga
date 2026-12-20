@@ -2,7 +2,8 @@
 import { UsersService } from '../src/users/users.service';
 import { makeUser, statusOf } from './helpers';
 
-const token = { uid: 'uid-new', phone: '84900000009' };
+const token = { uid: 'uid-new', phone: '84900000009', email: null };
+const emailToken = { uid: 'uid-mail', phone: null, email: 'lan@example.com' };
 
 function setup() {
   const tx = {
@@ -32,9 +33,23 @@ describe('UsersService.register', () => {
     expect(await statusOf(svc.register(token, null, body))).toBe(400);
   });
 
-  it('token chưa xác thực SĐT → 400', async () => {
+  it.each([undefined, '', '12345', 'abc', 900000001])('tài khoản email, SĐT %s → 400', async (phoneNumber) => {
     const { svc } = setup();
-    expect(await statusOf(svc.register({ uid: 'x', phone: null }, null, { name: 'A', role: 'User' }))).toBe(400);
+    expect(await statusOf(svc.register(emailToken, null, { name: 'A', role: 'User', phoneNumber }))).toBe(400);
+  });
+
+  it('tài khoản email: lấy SĐT từ body, chấp nhận dạng +84', async () => {
+    const { svc, tx } = setup();
+    await svc.register(emailToken, null, { name: 'Lan', role: 'User', phoneNumber: '+84 912 345 678' });
+    expect(tx.user.create).toHaveBeenCalledWith({
+      data: { supabase_uid: 'uid-mail', phone_number: '0912345678', full_name: 'Lan', role: 'User' },
+    });
+  });
+
+  it('token đã xác thực SĐT thì bỏ qua SĐT trong body', async () => {
+    const { svc, tx } = setup();
+    await svc.register(token, null, { name: 'Lan', role: 'User', phoneNumber: '0911111111' });
+    expect(tx.user.create.mock.calls[0][0].data.phone_number).toBe('0900000009');
   });
 
   it('SĐT đã được đăng ký bởi người khác → 409 (TC03)', async () => {

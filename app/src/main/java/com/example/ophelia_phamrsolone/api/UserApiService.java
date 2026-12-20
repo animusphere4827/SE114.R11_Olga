@@ -15,7 +15,7 @@ import retrofit2.http.Path;
  */
 public interface UserApiService {
 
-    /** Đăng ký tài khoản lần đầu sau khi xác thực OTP: POST /api/users/register */
+    /** Tạo hồ sơ ngay sau khi đăng ký email + mật khẩu: POST /api/users/register */
     @POST("users/register")
     Call<UserInfoDto> register(@Body RegisterUserRequestDto body);
 

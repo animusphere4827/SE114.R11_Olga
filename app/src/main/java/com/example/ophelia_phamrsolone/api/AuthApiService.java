@@ -7,13 +7,13 @@ import retrofit2.http.Body;
 import retrofit2.http.Header;
 import retrofit2.http.POST;
 
-/** Đăng nhập bằng OTP qua backend (backend gọi Supabase Auth). */
+/** Đăng nhập bằng email + mật khẩu qua backend (backend gọi Supabase Auth). */
 public interface AuthApiService {
-    @POST("auth/otp")
-    Call<Void> sendOtp(@Body AuthRequestDto body);
+    @POST("auth/signup")
+    Call<AuthSessionDto> signUp(@Body AuthRequestDto body);
 
-    @POST("auth/verify")
-    Call<AuthSessionDto> verifyOtp(@Body AuthRequestDto body);
+    @POST("auth/login")
+    Call<AuthSessionDto> login(@Body AuthRequestDto body);
 
     @POST("auth/refresh")
     Call<AuthSessionDto> refresh(@Body AuthRequestDto body);

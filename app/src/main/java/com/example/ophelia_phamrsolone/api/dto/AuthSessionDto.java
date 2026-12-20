@@ -2,7 +2,7 @@ package com.example.ophelia_phamrsolone.api.dto;
 
 import com.google.gson.annotations.SerializedName;
 
-/** Phiên đăng nhập do backend trả về sau khi xác thực OTP hoặc làm mới. */
+/** Phiên đăng nhập do backend trả về sau khi đăng nhập, đăng ký hoặc làm mới. */
 public class AuthSessionDto {
     @SerializedName("accessToken")
     public String accessToken;

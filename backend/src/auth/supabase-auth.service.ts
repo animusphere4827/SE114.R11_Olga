@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -11,10 +12,11 @@ import { ConfigService } from '@nestjs/config';
 import { AuthError, createClient, Session } from '@supabase/supabase-js';
 import { Env } from '../config/env';
 
-/** Người gọi API theo Supabase Auth. phone chỉ có khi số đã được xác thực bằng OTP. */
+/** Người gọi API theo Supabase Auth. phone chỉ có khi số đã được xác thực bằng OTP (tài khoản cũ). */
 export interface AuthUser {
   uid: string;
   phone: string | null;
+  email: string | null;
 }
 
 /** Phiên trả về cho app. expiresAt tính bằng giây (Unix). */
@@ -40,22 +42,29 @@ export class SupabaseAuthService {
       this.throwIfUnavailable(error);
       throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
     }
-    const { id, phone, phone_confirmed_at } = data.user;
-    return { uid: id, phone: phone && phone_confirmed_at ? phone : null };
+    const { id, phone, phone_confirmed_at, email } = data.user;
+    return { uid: id, phone: phone && phone_confirmed_at ? phone : null, email: email ?? null };
   }
 
-  async sendOtp(phone: string): Promise<void> {
-    const { error } = await this.client().auth.signInWithOtp({ phone });
-    if (!error) return;
-    this.throwIfUnavailable(error);
-    this.logger.warn(`Không gửi được OTP (${error.code ?? error.status}): ${error.message}`);
-    throw new BadRequestException('Không gửi được mã OTP tới số điện thoại này');
+  /** Tạo tài khoản email + mật khẩu (đã xác nhận sẵn, không gửi mail) rồi đăng nhập luôn. */
+  async signUp(email: string, password: string): Promise<AuthSession> {
+    const { error } = await this.client().auth.admin.createUser({ email, password, email_confirm: true });
+    if (error) {
+      this.throwIfUnavailable(error);
+      if (error.code === 'email_exists' || error.code === 'user_already_exists') {
+        throw new ConflictException('Email đã được đăng ký');
+      }
+      if (error.code === 'weak_password') throw new BadRequestException('Mật khẩu quá yếu');
+      this.logger.warn(`Không tạo được tài khoản (${error.code ?? error.status}): ${error.message}`);
+      throw new BadRequestException('Không tạo được tài khoản');
+    }
+    return this.signIn(email, password);
   }
 
-  async verifyOtp(phone: string, otp: string): Promise<AuthSession> {
-    const { data, error } = await this.client().auth.verifyOtp({ phone, token: otp, type: 'sms' });
+  async signIn(email: string, password: string): Promise<AuthSession> {
+    const { data, error } = await this.client().auth.signInWithPassword({ email, password });
     if (error) this.throwIfUnavailable(error);
-    if (error || !data.session) throw new BadRequestException('OTP không chính xác hoặc đã hết hạn');
+    if (error || !data.session) throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
     return toSession(data.session);
   }
 
@@ -73,7 +82,7 @@ export class SupabaseAuthService {
   }
 
   /**
-   * Mỗi lần gọi dùng một client mới: verifyOtp/refreshSession lưu phiên của người dùng vào client,
+   * Mỗi lần gọi dùng một client mới: signInWithPassword/refreshSession lưu phiên của người dùng vào client,
    * dùng chung sẽ làm lẫn phiên giữa các request.
    */
   private client() {

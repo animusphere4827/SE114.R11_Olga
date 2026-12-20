@@ -5,29 +5,29 @@ import { Public } from './public.decorator';
 import { SupabaseAuthService } from './supabase-auth.service';
 
 const SESSION = { accessToken: 'eyJ...', refreshToken: 'abc...', expiresAt: 1797770000 };
+const CREDENTIALS = { email: 'a@example.com', password: 'matkhau123' };
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: SupabaseAuthService) {}
 
-  @ApiDoc('Gửi mã OTP tới số điện thoại', { body: { phone: '+84900000002' } })
+  @ApiDoc('Tạo tài khoản bằng email + mật khẩu, trả về phiên đăng nhập', { body: CREDENTIALS, res: SESSION })
   @Public()
-  @Post('otp')
-  @HttpCode(204)
-  sendOtp(@Body() body: { phone?: unknown }) {
-    return this.auth.sendOtp(parsePhone(body?.phone));
+  @Post('signup')
+  @HttpCode(200)
+  signUp(@Body() body: { email?: unknown; password?: unknown }) {
+    const { email, password } = parseCredentials(body);
+    return this.auth.signUp(email, password);
   }
 
-  @ApiDoc('Xác thực OTP, trả về phiên đăng nhập', { body: { phone: '+84900000002', otp: '123456' }, res: SESSION })
+  @ApiDoc('Đăng nhập bằng email + mật khẩu, trả về phiên đăng nhập', { body: CREDENTIALS, res: SESSION })
   @Public()
-  @Post('verify')
+  @Post('login')
   @HttpCode(200)
-  verify(@Body() body: { phone?: unknown; otp?: unknown }) {
-    const phone = parsePhone(body?.phone);
-    const otp = body?.otp;
-    if (typeof otp !== 'string' || !/^\d{6}$/.test(otp)) throw new BadRequestException('Mã OTP gồm 6 chữ số');
-    return this.auth.verifyOtp(phone, otp);
+  login(@Body() body: { email?: unknown; password?: unknown }) {
+    const { email, password } = parseCredentials(body);
+    return this.auth.signIn(email, password);
   }
 
   /** Refresh token chỉ dùng được một lần: app phải lưu cặp token mới. */
@@ -50,9 +50,14 @@ export class AuthController {
   }
 }
 
-function parsePhone(value: unknown): string {
-  if (typeof value !== 'string' || !/^\+[1-9]\d{8,14}$/.test(value)) {
-    throw new BadRequestException('Số điện thoại không hợp lệ');
+function parseCredentials(body: { email?: unknown; password?: unknown } | undefined) {
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new BadRequestException('Email không hợp lệ');
   }
-  return value;
+  const password = body?.password;
+  if (typeof password !== 'string' || password.length < 6 || password.length > 72) {
+    throw new BadRequestException('Mật khẩu phải từ 6 đến 72 ký tự');
+  }
+  return { email, password };
 }

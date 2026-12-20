@@ -15,13 +15,16 @@ import { ApiDoc, EX } from '../common/api-docs';
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
-  /** Lần đầu đăng nhập: tạo dòng users. Body {name, role}. */
-  @ApiDoc('Tạo tài khoản sau khi xác thực OTP lần đầu', { body: { name: 'Nguyen Van A', role: 'User | Owner' }, res: EX.user })
+  /** Ngay sau auth/signup: tạo dòng users. Body {name, role, phoneNumber}. */
+  @ApiDoc('Tạo hồ sơ sau khi đăng ký email + mật khẩu', {
+    body: { name: 'Nguyen Van A', role: 'User | Owner', phoneNumber: '0900000001' },
+    res: EX.user,
+  })
   @Post('register')
   register(
     @CurrentUser() token: AuthUser,
     @Req() req: AuthedRequest,
-    @Body() body: { name?: unknown; role?: unknown },
+    @Body() body: { name?: unknown; role?: unknown; phoneNumber?: unknown },
   ) {
     return this.users.register(token, req.dbUser, body);
   }

@@ -9,10 +9,14 @@ public class RegisterUserRequestDto {
     @SerializedName("role")
     public String role; // "User" or "Owner"
 
+    @SerializedName("phoneNumber")
+    public String phoneNumber;
+
     public RegisterUserRequestDto() {}
 
-    public RegisterUserRequestDto(String name, String role) {
+    public RegisterUserRequestDto(String name, String role, String phoneNumber) {
         this.name = name;
         this.role = role;
+        this.phoneNumber = phoneNumber;
     }
 }

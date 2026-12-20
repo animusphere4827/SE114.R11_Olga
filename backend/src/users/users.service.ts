@@ -25,18 +25,24 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * App gửi {phoneNumber, password, name, role}. Với đăng nhập OTP chỉ dùng name và role,
-   * số điện thoại lấy từ token, password bỏ qua.
+   * App gửi {name, role, phoneNumber} ngay sau khi đăng ký email + mật khẩu.
+   * Số điện thoại dùng để liên lạc khi giao hàng; nếu token đã xác thực SĐT (tài khoản OTP cũ) thì lấy từ token.
    */
-  async register(token: AuthUser, existing: User | null, body: { name?: unknown; role?: unknown }) {
+  async register(
+    token: AuthUser,
+    existing: User | null,
+    body: { name?: unknown; role?: unknown; phoneNumber?: unknown },
+  ) {
     if (existing) throw new ConflictException('Tài khoản đã đăng ký');
 
     const name = typeof body?.name === 'string' ? body.name.trim() : '';
     if (!name) throw new BadRequestException('Thiếu tên');
     const role = body?.role === 'Owner' ? 'Owner' : body?.role === 'User' ? 'User' : null;
     if (!role) throw new BadRequestException('role phải là User hoặc Owner');
-    const phone = normalizePhone(token.phone);
-    if (!phone) throw new BadRequestException('Token chưa xác thực số điện thoại');
+    const phone =
+      normalizePhone(token.phone) ??
+      normalizePhone(typeof body?.phoneNumber === 'string' ? body.phoneNumber : null);
+    if (!phone || !/^0\d{9,10}$/.test(phone)) throw new BadRequestException('Số điện thoại không hợp lệ');
 
     const taken = await this.prisma.user.findUnique({ where: { phone_number: phone } });
     if (taken) throw new ConflictException('Số điện thoại đã được đăng ký');

@@ -10,35 +10,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun AuthScreen(
-    onSendOtp: (String, () -> Unit) -> Unit,
-    onLogin: (String, String, () -> Unit) -> Unit,
+    onLogin: (email: String, password: String, onFinished: () -> Unit) -> Unit,
     onRegister: () -> Unit,
     onBrowse: () -> Unit,
 ) {
-    var phone by rememberSaveable { mutableStateOf("") }
-    var otp by rememberSaveable { mutableStateOf("") }
-    var sending by remember { mutableStateOf(false) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
     AccountPage {
-        AccountHeader("Đăng nhập", "Dùng số điện thoại và mã OTP để đăng nhập.")
+        AccountHeader("Đăng nhập", "Dùng email và mật khẩu để đăng nhập.")
         AccountForm {
-            PhoneOtpFields(phone, { phone = it }, otp, { otp = it }, sending, submitting) {
-                sending = true
-                onSendOtp(phone.trim()) { sending = false }
-            }
-            AccountAction("Đăng nhập", "Đang đăng nhập…", submitting, !sending && phone.isNotBlank()) {
+            EmailPasswordFields(email, { email = it }, password, { password = it }, !submitting)
+            AccountAction("Đăng nhập", "Đang đăng nhập…", submitting, email.isNotBlank() && password.isNotEmpty()) {
                 submitting = true
-                onLogin(phone.trim(), otp) { submitting = false }
+                onLogin(email.trim(), password) { submitting = false }
             }
         }
         OutlinedButton(
             onClick = onRegister,
-            enabled = !submitting && !sending,
+            enabled = !submitting,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = MaterialTheme.shapes.medium,
         ) { Text("Tạo tài khoản") }
@@ -86,31 +83,33 @@ internal fun AccountForm(content: @Composable ColumnScope.() -> Unit) {
 internal fun AccountField(
     value: String, onChange: (String) -> Unit, label: String,
     keyboardType: KeyboardType = KeyboardType.Text, enabled: Boolean = true,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     OutlinedTextField(
         value, onChange, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
         label = { Text(label) }, shape = MaterialTheme.shapes.medium,
         textStyle = MaterialTheme.typography.bodyLarge,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        visualTransformation = visualTransformation,
+        trailingIcon = trailingIcon,
     )
 }
 
 @Composable
-internal fun PhoneOtpFields(
-    phone: String, onPhone: (String) -> Unit, otp: String, onOtp: (String) -> Unit,
-    sending: Boolean, submitting: Boolean, onSend: () -> Unit,
+internal fun EmailPasswordFields(
+    email: String, onEmail: (String) -> Unit, password: String, onPassword: (String) -> Unit,
+    enabled: Boolean, passwordLabel: String = "Mật khẩu",
 ) {
-    AccountField(phone, onPhone, "Số điện thoại", KeyboardType.Phone, !sending && !submitting)
-    FilledTonalButton(
-        onClick = onSend,
-        enabled = phone.isNotBlank() && !sending && !submitting,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Text(if (sending) "Đang gửi mã…" else "Gửi mã OTP")
-    }
-    AccountField(otp, { onOtp(it.filter { digit -> digit in '0'..'9' }.take(6)) }, "Mã OTP (6 chữ số)",
-        KeyboardType.Number, !submitting)
+    var visible by remember { mutableStateOf(false) }
+    AccountField(email, { onEmail(it.trim()) }, "Email", KeyboardType.Email, enabled)
+    AccountField(
+        password, onPassword, passwordLabel, KeyboardType.Password, enabled,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            TextButton(onClick = { visible = !visible }, enabled = enabled) { Text(if (visible) "Ẩn" else "Hiện") }
+        },
+    )
 }
 
 @Composable
@@ -135,7 +134,7 @@ internal fun AccountAction(
 private fun AuthPreview() {
     CrypterTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            AuthScreen(onSendOtp = { _, _ -> }, onLogin = { _, _, _ -> }, onRegister = {}, onBrowse = {})
+            AuthScreen(onLogin = { _, _, _ -> }, onRegister = {}, onBrowse = {})
         }
     }
 }
