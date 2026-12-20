@@ -1,6 +1,6 @@
 # Back-end Ophelia_Phamrsolone
 
-REST API cho app Android, viết bằng **Node.js + TypeScript + NestJS**, dữ liệu lưu ở **PostgreSQL** qua **Prisma**, xác thực bằng **Firebase Auth**.
+REST API cho app Android, viết bằng **Node.js + TypeScript + NestJS**, dữ liệu lưu ở **PostgreSQL** qua **Prisma**, xác thực bằng **Supabase Auth**.
 
 ## Yêu cầu
 
@@ -11,7 +11,7 @@ REST API cho app Android, viết bằng **Node.js + TypeScript + NestJS**, dữ 
 
 ```bash
 cd backend
-cp .env.example .env          # rồi điền thông tin Firebase
+cp .env.example .env          # rồi điền thông tin Supabase, ZaloPay
 docker compose up -d          # bật PostgreSQL
 npm install                   # tự chạy "prisma generate"
 npm run prisma:migrate        # tạo bảng (lần đầu sẽ hỏi tên migration, ví dụ "init")
@@ -24,21 +24,27 @@ npm run start:dev
 
 ## Xác thực
 
-App đăng nhập bằng Firebase Auth, lấy ID token rồi gửi kèm mọi request:
+App đăng nhập bằng OTP qua `POST /api/auth/otp` và `POST /api/auth/verify` (backend gọi Supabase Auth), rồi gửi access token kèm mọi request:
 
 ```
-Authorization: Bearer <Firebase ID token>
+Authorization: Bearer <access token>
 ```
 
-Mọi route đều yêu cầu token, trừ route gắn `@Public()`: `/health`, `GET /api/categories`, 3 API `fooditems/recommended/*` và `POST /api/payments/zalopay/callback` (ZaloPay gọi, kiểm tra MAC key2).
+Mọi route đều yêu cầu token, trừ route gắn `@Public()`: `/health`, `GET /api/categories`, 3 API `fooditems/recommended/*`, `POST /api/auth/otp|verify|refresh` và `POST /api/payments/zalopay/callback` (ZaloPay gọi, kiểm tra MAC key2).
 Sau khi đăng nhập lần đầu, app gọi `POST /api/users/register` để tạo user; các lần sau gọi `GET /api/users/info` để lấy role.
 
 Mọi lỗi trả về cùng định dạng `{ statusCode, error, message, details?, path, timestamp }` (`src/common/http-exception.filter.ts`).
 
-Lấy ID token để test API bằng Postman (xem `../docs/TEST_PLAN.md`):
+Cấu hình một lần trong Supabase Dashboard (Authentication → Sign In / Providers → Phone):
+
+1. Bật đăng nhập bằng số điện thoại và chọn dịch vụ SMS (ví dụ Twilio).
+2. Để demo không tốn SMS: khai báo số thử nghiệm kèm OTP cố định 6 chữ số.
+
+Lấy access token để test API bằng Postman (xem `../docs/TEST_PLAN.md`):
 
 ```bash
-node --env-file=.env dev-token.mjs <uid> <+84...>
+node --env-file=.env dev-token.mjs <+84...>          # gửi OTP
+node --env-file=.env dev-token.mjs <+84...> <otp>    # in access token
 ```
 
 ## Cấu trúc thư mục
@@ -50,19 +56,19 @@ src/
   config/env.ts        Kiểm tra biến môi trường bằng Zod
   common/              Swagger helper (api-docs), serialize, http-exception.filter
   prisma/              PrismaService (kết nối PostgreSQL / Supabase)
-  firebase/            Firebase Admin (Auth + Messaging)
-  auth/                FirebaseAuthGuard, RolesGuard, @Public, @CurrentDbUser
-  users/               register, info, me, device-token, ownedrestaurant
+  auth/                otp/verify/refresh/logout, SupabaseAuthGuard, RolesGuard, @Public, @CurrentDbUser
+  users/               register, info, me, ownedrestaurant
   fooditems/           danh sách, chi tiết, gợi ý, ratings, POST/PUT món (Owner)
   categories/          GET categories
   images/, storage/    Upload ảnh lên Supabase Storage
   cart/                Giỏ hàng theo nhà hàng
   shippinginfo/        Tạo đơn, vòng đời đơn, đánh giá, lịch sử trạng thái
   payments/            ZaloPay: tạo giao dịch + callback
-  notifications/       Thông báo trong DB + push FCM
+  notifications/       Thông báo trong DB (app tự tải)
   ratings/             Đánh giá của quán
   health/              GET /health
 prisma/schema.prisma   Định nghĩa bảng
+seed_extra.sql         Dữ liệu mẫu: thực đơn Hàn Quốc 30 món
 test/                  Unit test (Jest, mock Prisma) – xem ../docs/TEST_PLAN.md
 ```
 

@@ -1,9 +1,12 @@
 package com.example.ophelia_phamrsolone
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import android.location.Geocoder
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -29,6 +32,7 @@ import com.example.ophelia_phamrsolone.repository.AuthRepository.OtpCallback
 import com.example.ophelia_phamrsolone.repository.NotificationRepository.NotificationCallback
 import com.example.ophelia_phamrsolone.repository.OrderRepository.OrderCallback
 import com.example.ophelia_phamrsolone.api.ErrorInterceptor.OnSessionExpiredListener
+import com.example.ophelia_phamrsolone.service.OrderNotifier
 import com.example.ophelia_phamrsolone.util.LocationHelper
 import com.example.ophelia_phamrsolone.util.LocationHelper.LocationResultCallback
 import com.example.ophelia_phamrsolone.ui.AuthScreen
@@ -50,7 +54,6 @@ import androidx.compose.runtime.setValue
 import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper
 import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper.ZaloPayOrderCallback
 import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper.ZaloPayPaymentListener
-import com.google.firebase.auth.FirebaseUser
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -58,12 +61,12 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * CrypterFood - Food Delivery Android Application.
+ * Kryptchi - Food Delivery Android Application.
  * Kết nối với REST backend qua Retrofit (Azure Live Backend).
  * Tích hợp đầy đủ F01 - F16:
  * - F05: Đăng ký với SMS OTP
  * - F06: Đăng nhập, Auto-login, Phân quyền Role (User vs Owner)
- * - F07: Đăng ký & Hủy FCM Device Token
+ * - F07/F19: Thông báo đơn hàng khi app đang mở
  * - F08: Màn hồ sơ hiển thị dữ liệu thật
  * - F09: Home: 3 tab gợi ý (Gần bạn, Bán chạy, Đánh giá 4.8+) + Phân trang dữ liệu
  * - F10: Quyền vị trí & FusedLocation lấy tọa độ GPS thực tế
@@ -75,14 +78,23 @@ import java.util.Locale
  * - F16: Tích hợp thanh toán ZaloPay SDK Sandbox & Deep link
  */
 class MainActivity : ComponentActivity() {
+    private var askedNotificationPermission = false
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var ownerNavigation by mutableStateOf(false)
-    private var signedIn by mutableStateOf(false)
+    private val signedInState = mutableStateOf(false)
+    private var signedIn: Boolean
+        get() = signedInState.value
+        set(value) {
+            signedInState.value = value
+            updateNotifier()
+        }
+    private val notifier by lazy { OrderNotifier(this) }
+    private var started = false
     private var screen by mutableStateOf(Screen.AUTH)
     private var selected: Food? = null
     private var foodRequestId: Long? = null
     private var currentShippingInfo: ShippingInfoDto? = null // F17: đơn hàng thực tế từ API
-    private var pendingOrderIdFromNotification: Long = -1 // F19/F20: deep-link orderId từ FCM
+    private var pendingOrderIdFromNotification: Long = -1 // F19/F20: orderId mở từ thông báo
     private var address by mutableStateOf<String?>(null)
     private var selectedLatitude by mutableStateOf(10.8222)
     private var selectedLongitude by mutableStateOf(106.6875)
@@ -105,6 +117,10 @@ class MainActivity : ComponentActivity() {
     private var paymentBusy by mutableStateOf(false)
     private var pendingCreatedOrderId: Long? = null
     private val pageSize = 10
+
+    private companion object {
+        const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1901
+    }
 
     private enum class Screen {
         AUTH, REGISTER, HOME, SEARCH, FOOD, CART, CONFIRM, ORDER_SUCCESS, ORDERS, ORDER, MAP, NOTIFICATIONS, PROFILE, PROFILE_DETAIL, RATING
@@ -153,9 +169,8 @@ class MainActivity : ComponentActivity() {
         }
         show(Screen.HOME)
         fetchFoodsFromApi()
-        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-        if (user != null) {
-            AuthRepository.getInstance().completeSignIn(user, object : AuthCallback {
+        if (TokenManager.getInstance().refreshToken != null) {
+            AuthRepository.getInstance().fetchUserInfo(object : AuthCallback {
                 override fun onSuccess(info: UserInfoDto) {
                     signedIn = true
                     applyRoleNavigation(info.role)
@@ -165,6 +180,34 @@ class MainActivity : ComponentActivity() {
             })
         } else TokenManager.getInstance().clear()
         if (LocationHelper.hasLocationPermission(this)) fetchLocationFromGps(false)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        started = true
+        updateNotifier()
+    }
+
+    override fun onStop() {
+        started = false
+        updateNotifier()
+        super.onStop()
+    }
+
+    /** Chỉ kiểm tra thông báo khi đã đăng nhập và app đang hiển thị. */
+    private fun updateNotifier() {
+        if (signedIn && started) {
+            requestNotificationPermission()
+            notifier.start()
+        } else notifier.stop()
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || askedNotificationPermission) return
+        askedNotificationPermission = true
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST_CODE)
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -221,7 +264,7 @@ class MainActivity : ComponentActivity() {
                 toast("✅ Đã cấp quyền vị trí!")
                 fetchLocationFromGps(true)
             } else {
-                toast("Bạn đã từ chối quyền vị trí. CrypterFood dùng địa chỉ mặc định.")
+                toast("Bạn đã từ chối quyền vị trí. Kryptchi dùng địa chỉ mặc định.")
             }
         }
     }
@@ -282,8 +325,7 @@ class MainActivity : ComponentActivity() {
     // F06: AUTH – Đăng nhập tài khoản & Điều hướng Role
     // ─────────────────────────────────────────────────────────────────────────
     private fun auth() {
-        var verificationId: String? = null
-        var verifiedPhone: String? = null
+        var otpPhone: String? = null
         val repo = AuthRepository.getInstance()
         fun callback(done: () -> Unit) = object : AuthCallback {
             override fun onSuccess(info: UserInfoDto) {
@@ -299,22 +341,16 @@ class MainActivity : ComponentActivity() {
         page = {
             AuthScreen(
                 onSendOtp = { phone, done ->
-                    verificationId = null
-                    verifiedPhone = repo.normalizePhoneNumber(phone)
-                    repo.sendVerificationCode(this, phone, object : OtpCallback {
-                        override fun onCodeSent(id: String?) { verificationId = id; done(); toast("Đã gửi mã OTP") }
-                        override fun onVerificationSuccess(user: FirebaseUser) {
-                            done()
-                            repo.completeSignIn(user, callback({}))
-                        }
+                    repo.sendVerificationCode(phone, object : OtpCallback {
+                        override fun onCodeSent() { otpPhone = repo.normalizePhoneNumber(phone); done(); toast("Đã gửi mã OTP") }
                         override fun onError(message: String?) { done(); toast(message) }
                     })
                 },
                 onLogin = { phone, otp, done ->
-                    if (repo.normalizePhoneNumber(phone) != verifiedPhone) {
+                    if (repo.normalizePhoneNumber(phone) != otpPhone) {
                         done()
                         toast("Vui lòng gửi OTP cho số điện thoại này")
-                    } else repo.verifyOtpAndLogin(this, verificationId, otp, phone, callback(done))
+                    } else repo.verifyOtpAndLogin(otp, phone, callback(done))
                 },
                 onRegister = { show(Screen.REGISTER) },
                 onBrowse = { show(Screen.HOME); fetchFoodsFromApi() },
@@ -328,26 +364,22 @@ class MainActivity : ComponentActivity() {
     // F05: REGISTER – Màn đăng ký tài khoản với xác thực SMS OTP
     // ─────────────────────────────────────────────────────────────────────────
     private fun register() {
-        var verificationId: String? = null
-        var verifiedPhone: String? = null
+        var otpPhone: String? = null
         val repo = AuthRepository.getInstance()
         page = {
             RegisterScreen(
                 onBack = { show(Screen.AUTH) },
                 onSendOtp = { phone, done ->
-                    verificationId = null
-                    verifiedPhone = repo.normalizePhoneNumber(phone)
-                    repo.sendVerificationCode(this, phone, object : OtpCallback {
-                        override fun onCodeSent(id: String?) { verificationId = id; done(); toast("Đã gửi mã OTP") }
-                        override fun onVerificationSuccess(user: FirebaseUser) { done(); toast("Đã xác thực số điện thoại. Hãy hoàn tất thông tin đăng ký.") }
+                    repo.sendVerificationCode(phone, object : OtpCallback {
+                        override fun onCodeSent() { otpPhone = repo.normalizePhoneNumber(phone); done(); toast("Đã gửi mã OTP") }
                         override fun onError(message: String?) { done(); toast(message) }
                     })
                 },
                 onRegister = { name, phone, role, otp, done ->
-                    if (name.isBlank() || repo.normalizePhoneNumber(phone) != verifiedPhone) {
+                    if (name.isBlank() || repo.normalizePhoneNumber(phone) != otpPhone) {
                         done()
                         toast("Vui lòng nhập tên và xác thực số điện thoại đã chọn")
-                    } else repo.verifyOtpAndRegister(this, verificationId, otp, name.trim(), role, phone,
+                    } else repo.verifyOtpAndRegister(otp, name.trim(), role, phone,
                         object : AuthCallback {
                             override fun onSuccess(info: UserInfoDto) {
                                 done()
@@ -1054,7 +1086,7 @@ class MainActivity : ComponentActivity() {
 
 
     // ─────────────────────────────────────────────────────────────────────────
-    // F08: PROFILE – Màn hồ sơ hiển thị dữ liệu thật & F07: Đăng xuất hủy FCM
+    // F08: PROFILE – Màn hồ sơ hiển thị dữ liệu thật & đăng xuất
     // ─────────────────────────────────────────────────────────────────────────
     private fun profile() {
         val session = TokenManager.getInstance()

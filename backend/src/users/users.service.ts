@@ -4,9 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { User } from '../generated/prisma/client';
 import { normalizePhone } from '../auth/phone';
+import type { AuthUser } from '../auth/supabase-auth.service';
 import { toNum } from '../common/serialize';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -25,17 +25,17 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * App gửi {phoneNumber, password, name, role}. Với Firebase chỉ dùng name và role,
+   * App gửi {phoneNumber, password, name, role}. Với đăng nhập OTP chỉ dùng name và role,
    * số điện thoại lấy từ token, password bỏ qua.
    */
-  async register(token: DecodedIdToken, existing: User | null, body: { name?: unknown; role?: unknown }) {
+  async register(token: AuthUser, existing: User | null, body: { name?: unknown; role?: unknown }) {
     if (existing) throw new ConflictException('Tài khoản đã đăng ký');
 
     const name = typeof body?.name === 'string' ? body.name.trim() : '';
     if (!name) throw new BadRequestException('Thiếu tên');
     const role = body?.role === 'Owner' ? 'Owner' : body?.role === 'User' ? 'User' : null;
     if (!role) throw new BadRequestException('role phải là User hoặc Owner');
-    const phone = normalizePhone(token.phone_number);
+    const phone = normalizePhone(token.phone);
     if (!phone) throw new BadRequestException('Token chưa xác thực số điện thoại');
 
     const taken = await this.prisma.user.findUnique({ where: { phone_number: phone } });
@@ -43,7 +43,7 @@ export class UsersService {
 
     const user = await this.prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
-        data: { firebase_uid: token.uid, phone_number: phone, full_name: name, role },
+        data: { supabase_uid: token.uid, phone_number: phone, full_name: name, role },
       });
       // Chủ quán cần có sẵn một quán để dùng các màn quản lý
       if (role === 'Owner') {
@@ -61,25 +61,6 @@ export class UsersService {
       name: user.full_name,
       pfpUrl: user.profile_image_url,
     };
-  }
-
-  async addDeviceToken(user: User, deviceToken: unknown) {
-    if (typeof deviceToken !== 'string' || !deviceToken) {
-      throw new BadRequestException('Thiếu deviceToken');
-    }
-    // device_token là UNIQUE: máy đổi tài khoản thì chuyển token sang user mới
-    await this.prisma.device_tokens.upsert({
-      where: { device_token: deviceToken },
-      create: { device_token: deviceToken, user_id: user.user_id },
-      update: { user_id: user.user_id },
-    });
-  }
-
-  async removeDeviceToken(user: User, deviceToken: string | undefined) {
-    if (!deviceToken) throw new BadRequestException('Thiếu deviceToken');
-    await this.prisma.device_tokens.deleteMany({
-      where: { device_token: deviceToken, user_id: user.user_id },
-    });
   }
 
   async ownedRestaurant(user: User) {

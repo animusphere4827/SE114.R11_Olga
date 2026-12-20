@@ -49,7 +49,6 @@ public class ErrorInterceptor implements Interceptor {
             Log.w(TAG, "401 Unauthorized: Phiên làm việc đã hết hạn hoặc chưa đăng nhập.");
             try {
                 TokenManager.getInstance().clear();
-                com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
             } catch (Exception ignored) {}
 
             if (sessionExpiredListener != null) {

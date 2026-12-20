@@ -1,4 +1,4 @@
-# CrypterFood – Workflow hệ thống (Android + Backend)
+# Kryptchi – Workflow hệ thống (Android + Backend)
 
 > Cập nhật 09/11/2026 (R23) theo code thật trên `main`. Bản cũ của file này mô tả app Kotlin/Compose "WhatTheFood" (repo khác) nên đã được thay thế.
 
@@ -17,8 +17,8 @@ App đặt đồ ăn có **2 vai trò**:
 | Backend REST | Node 22, NestJS 11, Prisma 7, zod | `backend/`, chạy trên Azure App Service |
 | Database | PostgreSQL | Supabase |
 | Ảnh | Supabase Storage (bucket `food-images`, `avatars`) | Backend upload bằng service role key |
-| Đăng nhập | Firebase Auth (Phone OTP) | App lấy ID token, backend verify bằng Firebase Admin |
-| Push | Firebase Cloud Messaging | Backend gửi, app nhận ở `AppFirebaseMessagingService` |
+| Đăng nhập | Supabase Auth (Phone OTP) | App gọi `auth/*` của backend, backend gọi Supabase; APK không chứa key Supabase |
+| Thông báo | Bảng `notifications` | App đang mở tự tải mỗi 15 giây (`service/OrderNotifier`), không có push khi app đã đóng |
 | Thanh toán | ZaloPay sandbox v2 | Backend ký MAC + nhận callback |
 
 ## 2. Kiến trúc
@@ -26,12 +26,12 @@ App đặt đồ ăn có **2 vai trò**:
 ```
 ┌──────────────── Android (app/) ────────────────┐        ┌──────────── Backend (backend/) ────────────┐
 │ MainActivity (mọi màn hình, enum Screen)        │        │ main.ts: prefix /api, Swagger /docs        │
-│   └─ repository/*Repository  (callback)         │ HTTPS  │ FirebaseAuthGuard (toàn cục) → RolesGuard  │
+│   └─ repository/*Repository  (callback)         │ HTTPS  │ SupabaseAuthGuard (toàn cục) → RolesGuard  │
 │        └─ api/ApiClient (Retrofit)              │ ─────► │ AllExceptionsFilter (lỗi thống nhất)       │
 │             ├─ AuthInterceptor: Bearer token    │        │ Controller → Service → PrismaService       │
-│             └─ ErrorInterceptor: 401 → đăng xuất│        │   ├─ NotificationsService → FCM            │
-│ service/AppFirebaseMessagingService (push)      │ ◄───── │   ├─ StorageService → Supabase Storage     │
-│ zalopay/ZaloPayHelper (mở cổng thanh toán)      │  FCM   │   └─ ZaloPayService → sb-openapi.zalopay.vn│
+│             └─ ErrorInterceptor: 401 → đăng xuất│        │   ├─ SupabaseAuthService → Supabase Auth   │
+│ service/OrderNotifier (tải thông báo mỗi 15s)   │ ─────► │   ├─ StorageService → Supabase Storage     │
+│ zalopay/ZaloPayHelper (mở cổng thanh toán)      │        │   └─ ZaloPayService → sb-openapi.zalopay.vn│
 │ ui/StateView + UiState, util/Money (R11)        │        └──────────────┬─────────────────────────────┘
 └─────────────────────────────────────────────────┘                       │ Prisma (DATABASE_URL)
                                                                ┌──────────▼──────────┐
@@ -45,15 +45,14 @@ Kế hoạch refactor (R01/R27, làm sau khi TV2 xong F21–F24): tách mỗi `S
 
 ### 3.1. Đăng ký / đăng nhập (UC01–02)
 
-1. App gửi OTP qua Firebase Phone Auth (`AuthRepository.sendVerificationCode`), người dùng nhập mã.
-2. `signInWithCredential` → `getIdToken()` → lưu token, gắn vào mọi request (`Authorization: Bearer …`).
-3. Đăng ký: `POST users/register {name, role}`. SĐT lấy từ token (chuẩn hoá `+84…` → `0…`). Owner được tạo sẵn 1 quán.
-4. Đăng nhập: `GET users/info` → `role` quyết định giao diện. Sau đó `POST users/device-token` (FCM).
-5. Đăng xuất: `DELETE users/device-token?deviceToken=…` → xoá token → `FirebaseAuth.signOut()`.
+1. App gửi OTP: `POST auth/otp {phone: "+84…"}` (`AuthRepository.sendVerificationCode`), người dùng nhập mã.
+2. `POST auth/verify {phone, otp}` → `{accessToken, refreshToken, expiresAt}` → lưu máy, gắn `Authorization: Bearer …` vào mọi request.
+3. Đăng ký: `POST users/register {name, role}`. SĐT lấy từ token (chuẩn hoá `84…` → `0…`). Owner được tạo sẵn 1 quán.
+4. Đăng nhập: `GET users/info` → `role` quyết định giao diện; 403 nghĩa là SĐT chưa đăng ký.
+5. Token sắp hết hạn: `AuthInterceptor` gọi `POST auth/refresh {refreshToken}`. Refresh token chỉ dùng được một lần, app lưu cặp mới.
+6. Đăng xuất: `POST auth/logout` → xoá phiên trên máy.
 
-Guard backend: thiếu/sai token → 401; Firebase không truy cập được → 503 (app không nên đăng xuất). Lần đầu đăng nhập bằng uid mới, guard tự liên kết với tài khoản cũ có cùng SĐT.
-
-> ⚠️ Lỗi đang mở: BUG-01 (OTP cứng, token giả khi lỗi), BUG-02 (không làm mới token sau 1 giờ) – xem `docs/BUGS.md`.
+Guard backend: thiếu/sai token → 401; Supabase không truy cập được → 503 (app không đăng xuất). Lần đầu đăng nhập bằng uid mới, guard tự liên kết với tài khoản cũ có cùng SĐT (cột `users.supabase_uid`).
 
 ### 3.2. Khám phá & giỏ hàng (UC03–04)
 
@@ -68,7 +67,7 @@ Guard backend: thiếu/sai token → 401; Firebase không truy cập được �
 Khách                         Backend                                 ZaloPay
   │ POST shippinginfo/order ─►│ giá lấy từ DB, tạo đơn Pending          │
   │   {restaurantId, address, │ + payments(Pending) + history           │
-  │    paymentMethod, items}  │ push "Đơn hàng mới" cho chủ quán         │
+  │    paymentMethod, items}  │ báo "Đơn hàng mới" cho chủ quán          │
   │◄──────────── {id} ────────│                                          │
   │ (Cash: xong, xoá giỏ quán)│                                          │
   │ (ZaloPay:)                │                                          │
@@ -77,7 +76,7 @@ Khách                         Backend                                 ZaloPay
   │◄── zpTransToken, orderUrl─│◄─────────────────────────────────────────│
   │ mở app ZaloPay / orderUrl ───────────────────────────────────────────►│
   │                           │◄── POST payments/zalopay/callback ───────│ (MAC key2)
-  │                           │ payments = Succeeded, push "Đã thanh toán"│
+  │                           │ payments = Succeeded, báo "Đã thanh toán" │
   │ GET shippinginfo/detail/{id} → paymentStatus = Succeeded             │
 ```
 
@@ -92,7 +91,7 @@ Khách                         Backend                                 ZaloPay
 Pending ──approve (Owner)──► Approved ──deliver (Owner)──► Delivering ──setdelivered (Owner)──► Delivered ──setcompleted (Khách)──► Completed
 ```
 
-- Sai bước → 409; không phải chủ quán của đơn / không phải người mua → 403. Mỗi bước ghi `order_status_history` (`GET shippinginfo/history/{id}`) và push cho phía còn lại (`data.orderId` để app mở đúng đơn).
+- Sai bước → 409; không phải chủ quán của đơn / không phải người mua → 403. Mỗi bước ghi `order_status_history` (`GET shippinginfo/history/{id}`) và tạo thông báo cho phía còn lại.
 - `Completed`: cộng `sold_amount` cho món, đơn tiền mặt chuyển `payments` sang `Succeeded`.
 - Đánh giá (UC08): `POST shippinginfo/{id}/rating {star 1–5, comment}` chỉ khi `Completed`, mỗi đơn 1 lần.
 - Danh sách: khách `GET shippinginfo` (lịch sử), `shippinginfo/{pending|approved|delivering|delivered|completed}`; chủ quán `shippinginfo/owner/{status}`.
@@ -106,7 +105,7 @@ Pending ──approve (Owner)──► Approved ──deliver (Owner)──► D
 
 ### 3.6. Thông báo (UC09)
 
-`GET users/notifications`, `GET users/notifications/{id}` (đánh dấu đã đọc). Push FCM: kênh `crypter_food_orders`, `data = {type, orderId}`; bấm thông báo mở `ORDER_DETAIL` hoặc `NOTIFICATIONS`.
+`GET users/notifications`, `GET users/notifications/{id}` (đánh dấu đã đọc). App đang mở tải danh sách mỗi 15 giây và hiện thông báo trên máy cho mục mới (kênh `crypter_food_orders`). Mã đơn lấy từ nội dung (`Đơn #7 …`); bấm thông báo mở `ORDER_DETAIL` hoặc `NOTIFICATIONS`. App đã đóng không nhận được thông báo, các mục bị lỡ hiện ở lần mở sau.
 
 ## 4. Định dạng lỗi API (R07)
 
@@ -124,13 +123,13 @@ Lỗi validate nhiều trường có thêm `details: string[]`. App chỉ cần 
 **Backend** (chi tiết ở `backend/README.md`):
 ```bash
 cd backend
-cp .env.example .env      # điền DATABASE_URL (Supabase), FIREBASE_*, SUPABASE_*, ZALOPAY_*
+cp .env.example .env      # điền DATABASE_URL (Supabase), SUPABASE_*, ZALOPAY_*
 npm install
 npm run start:dev         # http://localhost:3000/health, Swagger http://localhost:3000/docs
 npm test                  # unit test
 ```
 
-**Android**: đặt `google-services.json` vào `app/`, copy `local.properties.example` → `local.properties` (SDK + `API_BASE_URL_DEBUG`), mở bằng Android Studio và chạy cấu hình `app`. Emulator gọi backend local qua `http://10.0.2.2:3000/api/`.
+**Android**: copy `local.properties.example` → `local.properties` (SDK + `API_BASE_URL_DEBUG`), mở bằng Android Studio và chạy cấu hình `app`. Emulator gọi backend local qua `http://10.0.2.2:3000/api/`.
 
 **Kiểm thử**: xem `docs/TEST_PLAN.md` (unit test, Postman collection `docs/postman/`, test thủ công).
 

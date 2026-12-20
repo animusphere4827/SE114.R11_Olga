@@ -9,7 +9,7 @@ public final class AppInfo {
     public static final String KEY2 = "kLtgPl8HHhfvMuD2wKfgccY4YqZafKVd";
     public static final String URL_CREATE_ORDER = "https://sb-openapi.zalopay.vn/v2/create";
     public static final String DEMO_SCHEME = "demozpdk://app";
-    public static final String APP_NAME = "CrypterFood";
+    public static final String APP_NAME = "Kryptchi";
 
     private AppInfo() {}
 }

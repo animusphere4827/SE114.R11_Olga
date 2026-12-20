@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { User } from '../generated/prisma/client';
 import { CurrentDbUser } from '../auth/current-db-user.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
-import type { AuthedRequest } from '../auth/firebase-auth.guard';
+import type { AuthedRequest } from '../auth/supabase-auth.guard';
+import type { AuthUser } from '../auth/supabase-auth.service';
 import { Roles } from '../auth/roles.guard';
 import { toUserInfo, UsersService } from './users.service';
 import { ApiDoc, EX } from '../common/api-docs';
@@ -15,11 +15,11 @@ import { ApiDoc, EX } from '../common/api-docs';
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
-  /** Lần đầu đăng nhập Firebase: tạo dòng users. Body {name, role}. */
-  @ApiDoc('Tạo tài khoản sau khi đăng nhập Firebase lần đầu', { body: { name: 'Nguyen Van A', role: 'User | Owner' }, res: EX.user })
+  /** Lần đầu đăng nhập: tạo dòng users. Body {name, role}. */
+  @ApiDoc('Tạo tài khoản sau khi xác thực OTP lần đầu', { body: { name: 'Nguyen Van A', role: 'User | Owner' }, res: EX.user })
   @Post('register')
   register(
-    @CurrentUser() token: DecodedIdToken,
+    @CurrentUser() token: AuthUser,
     @Req() req: AuthedRequest,
     @Body() body: { name?: unknown; role?: unknown },
   ) {
@@ -38,18 +38,6 @@ export class UsersController {
   @Get('me')
   me(@CurrentDbUser() user: User) {
     return toUserInfo(user);
-  }
-
-  @ApiDoc('Đăng ký FCM token của máy', { body: { deviceToken: 'fcm-token...' } })
-  @Post('device-token')
-  addDeviceToken(@CurrentDbUser() user: User, @Body() body: { deviceToken?: unknown }) {
-    return this.users.addDeviceToken(user, body?.deviceToken);
-  }
-
-  @ApiDoc('Xóa FCM token khi đăng xuất', { query: [{ name: 'deviceToken' }] })
-  @Delete('device-token')
-  removeDeviceToken(@CurrentDbUser() user: User, @Query('deviceToken') deviceToken?: string) {
-    return this.users.removeDeviceToken(user, deviceToken);
   }
 
   @ApiDoc('Owner: id quán của mình', { res: { restaurantId: 1 } })

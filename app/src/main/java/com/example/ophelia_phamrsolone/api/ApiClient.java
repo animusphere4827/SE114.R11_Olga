@@ -17,6 +17,7 @@ public final class ApiClient {
     private final OrderApiService orderApiService;
     private final UserApiService userApiService;
     private final PaymentApiService paymentApiService;
+    private final AuthApiService authApiService;
 
     private ApiClient() {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
@@ -24,11 +25,23 @@ public final class ApiClient {
                 ? HttpLoggingInterceptor.Level.BODY
                 : HttpLoggingInterceptor.Level.NONE);
 
+        // Client riêng cho đăng nhập: không qua AuthInterceptor (tránh lặp khi làm mới token) và không ghi log token
+        OkHttpClient authClient = new OkHttpClient.Builder()
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
+                .build();
+        authApiService = new Retrofit.Builder()
+                .baseUrl(BuildConfig.API_BASE_URL)
+                .client(authClient)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(AuthApiService.class);
+
         OkHttpClient client = new OkHttpClient.Builder()
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(25, TimeUnit.SECONDS)
                 .writeTimeout(25, TimeUnit.SECONDS)
-                .addInterceptor(new AuthInterceptor())    // F03: Tự động gắn Bearer Token
+                .addInterceptor(new AuthInterceptor(authApiService)) // F03: Tự động gắn Bearer Token
                 .addInterceptor(new ErrorInterceptor())   // F03: Xử lý lỗi 401/403/500
                 .addInterceptor(logging)
                 .build();
@@ -61,6 +74,7 @@ public final class ApiClient {
     public OrderApiService getOrderApi()     { return orderApiService; }
     public UserApiService getUserApi()       { return userApiService; }
     public PaymentApiService getPaymentApi() { return paymentApiService; }
+    public AuthApiService getAuthApi()       { return authApiService; }
 
     /** Giữ lại để tương thích ngược với code cũ */
     public FoodApiService getService() { return foodApiService; }

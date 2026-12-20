@@ -6,7 +6,7 @@ import type { FoodRow } from '../src/fooditems/food.mapper';
 export function makeUser(over: Partial<User> = {}): User {
   return {
     user_id: 1n,
-    firebase_uid: 'uid-1',
+    supabase_uid: 'uid-1',
     phone_number: '0900000001',
     full_name: 'Khach Test',
     role: 'User',

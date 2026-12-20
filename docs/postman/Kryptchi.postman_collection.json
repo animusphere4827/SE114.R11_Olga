@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "CrypterFood API (SE114)",
-    "description": "R03 – Collection kiểm thử API backend NestJS. Chạy theo thứ tự folder (Runner): các request sau dùng biến do request trước lưu (foodId, restaurantId, orderId...).\n\nToken: chạy `node --env-file=.env dev-token.mjs <uid> <+84...>` trong backend/ để lấy Firebase ID token cho tài khoản User và Owner, dán vào environment.",
+    "name": "Kryptchi API (SE114)",
+    "description": "R03 – Collection kiểm thử API backend NestJS. Chạy theo thứ tự folder (Runner): các request sau dùng biến do request trước lưu (foodId, restaurantId, orderId...).\n\nToken: chạy `node --env-file=.env dev-token.mjs <+84...> [otp]` trong backend/ để lấy access token Supabase cho tài khoản User và Owner, dán vào environment.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -374,7 +374,7 @@
                 "register"
               ]
             },
-            "description": "Token phải là Firebase ID token của SĐT chưa đăng ký (xem backend/dev-token.mjs). 409 nếu đã đăng ký.",
+            "description": "Token phải là access token Supabase của SĐT chưa đăng ký (xem backend/dev-token.mjs). 409 nếu đã đăng ký.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -491,113 +491,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST users/device-token",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/users/device-token",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users",
-                "device-token"
-              ]
-            },
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"deviceToken\": \"postman-test-token\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200/201', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "DELETE users/device-token",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/users/device-token?deviceToken=postman-test-token",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users",
-                "device-token"
-              ],
-              "query": [
-                {
-                  "key": "deviceToken",
-                  "value": "postman-test-token"
-                }
-              ]
-            },
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200/204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
                 ]
               }
             }

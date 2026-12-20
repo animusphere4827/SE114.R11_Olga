@@ -3,7 +3,6 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.google.services)
 }
 
 val localProps = Properties().apply {
@@ -29,7 +28,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${configValue("API_BASE_URL_DEBUG", "https://olga-effrexdwfeh4gbc5.southeastasia-01.azurewebsites.net/api/")}\""
+                "\"${configValue("API_BASE_URL_DEBUG", "https://backend-production-0284fe1d.up.railway.app/api/")}\""
             )
         }
         release {
@@ -37,7 +36,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${configValue("API_BASE_URL_RELEASE", "https://olga-effrexdwfeh4gbc5.southeastasia-01.azurewebsites.net/api/")}\""
+                "\"${configValue("API_BASE_URL_RELEASE", "https://backend-production-0284fe1d.up.railway.app/api/")}\""
             )
         }
     }
@@ -68,11 +67,6 @@ dependencies {
 
     // Google Play Services Location (F10 - Quyền vị trí & FusedLocation)
     implementation("com.google.android.gms:play-services-location:21.3.0")
-
-    // Firebase BoM & SDK (Auth & Messaging)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.messaging)
 
     // Retrofit – gọi REST API
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

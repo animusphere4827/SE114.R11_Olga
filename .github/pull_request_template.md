@@ -16,7 +16,7 @@ Task:
 - [ ] Nhánh `feature/<mã-task>-<mô-tả>` tách từ `main` mới nhất, đã rebase/merge `main` trước khi mở PR
 - [ ] Backend: `npm run typecheck` và `npm test` chạy xanh
 - [ ] Android: `./gradlew assembleDebug` build được, app không crash ở màn vừa sửa
-- [ ] Không commit secret: `.env`, `google-services.json`, keystore, key ZaloPay/Supabase/Firebase
+- [ ] Không commit secret: `.env`, keystore, key ZaloPay/Supabase
 - [ ] Không gán cứng id (restaurantId, foodId, userId…), không có dữ liệu mock trong luồng thật
 - [ ] Lỗi API được báo cho người dùng, **không** giả lập "thành công" khi server lỗi
 - [ ] Cập nhật cột Trạng thái / % xong của task trong file timeline

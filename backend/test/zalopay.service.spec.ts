@@ -1,5 +1,4 @@
 // R17 (phần tự động hoá được) – Unit test ZaloPayService: tạo giao dịch + callback (TC14, TC16)
-jest.mock('../src/firebase/firebase.module', () => ({ FIREBASE_AUTH: 'FIREBASE_AUTH', FIREBASE_MESSAGING: 'FIREBASE_MESSAGING' }));
 import { createHmac } from 'node:crypto';
 import { ZaloPayService } from '../src/payments/zalopay.service';
 import { makeUser, statusOf } from './helpers';
@@ -129,7 +128,7 @@ describe('ZaloPayService.handleCallback', () => {
       where: { payment_id: 5n },
       data: { status: 'Succeeded', paid_at: expect.any(Date) },
     });
-    expect(notifications.notify).toHaveBeenCalledWith(1n, 'Thanh toán thành công', expect.any(String), { type: 'payment', orderId: '7' });
+    expect(notifications.notify).toHaveBeenCalledWith(1n, 'Thanh toán thành công', expect.any(String));
   });
 
   it('callback gọi lại lần 2 → vẫn success, không cập nhật/báo trùng (TC16)', async () => {

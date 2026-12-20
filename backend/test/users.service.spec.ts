@@ -1,9 +1,8 @@
-// R05 – Unit test UsersService (đăng ký lần đầu / lần sau, device token)
-import type { DecodedIdToken } from 'firebase-admin/auth';
+// R05 – Unit test UsersService (đăng ký lần đầu / lần sau)
 import { UsersService } from '../src/users/users.service';
 import { makeUser, statusOf } from './helpers';
 
-const token = { uid: 'uid-new', phone_number: '+84900000009' } as DecodedIdToken;
+const token = { uid: 'uid-new', phone: '84900000009' };
 
 function setup() {
   const tx = {
@@ -13,7 +12,6 @@ function setup() {
   const prisma = {
     user: { findUnique: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn().mockImplementation((fn: (t: typeof tx) => unknown) => fn(tx)),
-    device_tokens: { upsert: jest.fn(), deleteMany: jest.fn() },
     restaurants: { findUnique: jest.fn() },
   };
   return { svc: new UsersService(prisma as never), prisma, tx };
@@ -36,7 +34,7 @@ describe('UsersService.register', () => {
 
   it('token chưa xác thực SĐT → 400', async () => {
     const { svc } = setup();
-    expect(await statusOf(svc.register({ uid: 'x' } as DecodedIdToken, null, { name: 'A', role: 'User' }))).toBe(400);
+    expect(await statusOf(svc.register({ uid: 'x', phone: null }, null, { name: 'A', role: 'User' }))).toBe(400);
   });
 
   it('SĐT đã được đăng ký bởi người khác → 409 (TC03)', async () => {
@@ -49,7 +47,7 @@ describe('UsersService.register', () => {
     const { svc, tx } = setup();
     const res = await svc.register(token, null, { name: '  Lan  ', role: 'User' });
     expect(tx.user.create).toHaveBeenCalledWith({
-      data: { firebase_uid: 'uid-new', phone_number: '0900000009', full_name: 'Lan', role: 'User' },
+      data: { supabase_uid: 'uid-new', phone_number: '0900000009', full_name: 'Lan', role: 'User' },
     });
     expect(tx.restaurants.create).not.toHaveBeenCalled();
     expect(res).toEqual({ id: 9, phoneNumber: '0900000009', name: 'Lan', pfpUrl: null });
@@ -62,29 +60,7 @@ describe('UsersService.register', () => {
   });
 });
 
-describe('UsersService device token & ownedRestaurant', () => {
-  it('thiếu deviceToken → 400', async () => {
-    const { svc } = setup();
-    expect(await statusOf(svc.addDeviceToken(makeUser(), ''))).toBe(400);
-    expect(await statusOf(svc.removeDeviceToken(makeUser(), undefined))).toBe(400);
-  });
-
-  it('upsert token: máy đổi tài khoản thì chuyển token sang user mới', async () => {
-    const { svc, prisma } = setup();
-    await svc.addDeviceToken(makeUser({ user_id: 5n }), 'fcm-1');
-    expect(prisma.device_tokens.upsert).toHaveBeenCalledWith({
-      where: { device_token: 'fcm-1' },
-      create: { device_token: 'fcm-1', user_id: 5n },
-      update: { user_id: 5n },
-    });
-  });
-
-  it('xoá token chỉ trong phạm vi user hiện tại', async () => {
-    const { svc, prisma } = setup();
-    await svc.removeDeviceToken(makeUser({ user_id: 5n }), 'fcm-1');
-    expect(prisma.device_tokens.deleteMany).toHaveBeenCalledWith({ where: { device_token: 'fcm-1', user_id: 5n } });
-  });
-
+describe('UsersService ownedRestaurant', () => {
   it('ownedRestaurant: chưa có quán → 404, có quán → restaurantId', async () => {
     const { svc, prisma } = setup();
     prisma.restaurants.findUnique.mockResolvedValueOnce(null);

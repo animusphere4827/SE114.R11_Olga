@@ -3,7 +3,6 @@ import { validateEnv } from '../src/config/env';
 describe('validateEnv', () => {
   const base = {
     DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
-    FIREBASE_PROJECT_ID: 'demo',
     SUPABASE_URL: 'https://demo.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'service-role',
     ZALOPAY_APP_ID: '2553',
@@ -26,6 +25,6 @@ describe('validateEnv', () => {
   });
 
   it('báo lỗi khi thiếu DATABASE_URL', () => {
-    expect(() => validateEnv({ FIREBASE_PROJECT_ID: 'demo' })).toThrow(/DATABASE_URL/);
+    expect(() => validateEnv({ SUPABASE_URL: 'https://demo.supabase.co' })).toThrow(/DATABASE_URL/);
   });
 });

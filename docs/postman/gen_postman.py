@@ -49,11 +49,9 @@ folders = [
         req('GET users/info token sai → 401', 'GET', 'users/info', auth='none', expect=401,
             desc='Thêm header Authorization: Bearer abc ở tab Headers.'),
         req('POST users/register', 'POST', 'users/register', body={'name': 'Khach Postman', 'role': 'User'}, expect=[200, 201, 409],
-            desc='Token phải là Firebase ID token của SĐT chưa đăng ký (xem backend/dev-token.mjs). 409 nếu đã đăng ký.'),
+            desc='Token phải là access token Supabase của SĐT chưa đăng ký (xem backend/dev-token.mjs). 409 nếu đã đăng ký.'),
         req('GET users/info (User)', 'GET', 'users/info', tests_extra="pm.test('có role', () => pm.expect(pm.response.json()).to.have.property('role'));"),
         req('GET users/me', 'GET', 'users/me'),
-        req('POST users/device-token', 'POST', 'users/device-token', body={'deviceToken': 'postman-test-token'}, expect=[200, 201]),
-        req('DELETE users/device-token', 'DELETE', 'users/device-token', query={'deviceToken': 'postman-test-token'}, expect=[200, 204]),
         req('GET users/ownedrestaurant (User) → 403', 'GET', 'users/ownedrestaurant', expect=403),
         req('GET users/ownedrestaurant (Owner)', 'GET', 'users/ownedrestaurant', auth='owner',
             tests_extra="const j = pm.response.json(); if (j && j.restaurantId) pm.collectionVariables.set('restaurantId', j.restaurantId);"),
@@ -128,8 +126,8 @@ folders = [
 
 collection = {
     'info': {
-        'name': 'CrypterFood API (SE114)',
-        'description': 'R03 – Collection kiểm thử API backend NestJS. Chạy theo thứ tự folder (Runner): các request sau dùng biến do request trước lưu (foodId, restaurantId, orderId...).\n\nToken: chạy `node --env-file=.env dev-token.mjs <uid> <+84...>` trong backend/ để lấy Firebase ID token cho tài khoản User và Owner, dán vào environment.',
+        'name': 'Kryptchi API (SE114)',
+        'description': 'R03 – Collection kiểm thử API backend NestJS. Chạy theo thứ tự folder (Runner): các request sau dùng biến do request trước lưu (foodId, restaurantId, orderId...).\n\nToken: chạy `node --env-file=.env dev-token.mjs <+84...> [otp]` trong backend/ để lấy access token Supabase cho tài khoản User và Owner, dán vào environment.',
         'schema': 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
     },
     'item': [{'name': n, 'item': items} for n, items in folders],
@@ -145,10 +143,10 @@ def env(name, base):
     ], '_postman_variable_scope': 'environment'}
 
 os.makedirs(out, exist_ok=True)
-with open(os.path.join(out, 'CrypterFood.postman_collection.json'), 'w', encoding='utf-8') as f:
+with open(os.path.join(out, 'Kryptchi.postman_collection.json'), 'w', encoding='utf-8') as f:
     json.dump(collection, f, ensure_ascii=False, indent=2)
 with open(os.path.join(out, 'local.postman_environment.json'), 'w', encoding='utf-8') as f:
-    json.dump(env('CrypterFood local', 'http://localhost:3000/api'), f, ensure_ascii=False, indent=2)
+    json.dump(env('Kryptchi local', 'http://localhost:3000/api'), f, ensure_ascii=False, indent=2)
 with open(os.path.join(out, 'staging.postman_environment.json'), 'w', encoding='utf-8') as f:
-    json.dump(env('CrypterFood staging (Azure)', 'https://olga-effrexdwfeh4gbc5.southeastasia-01.azurewebsites.net/api'), f, ensure_ascii=False, indent=2)
+    json.dump(env('Kryptchi staging (Railway)', 'https://backend-production-0284fe1d.up.railway.app/api'), f, ensure_ascii=False, indent=2)
 print(sum(len(i) for _, i in folders), 'requests')

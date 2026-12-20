@@ -1,6 +1,6 @@
 import { createParamDecorator, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import type { User } from '../generated/prisma/client';
-import type { AuthedRequest } from './firebase-auth.guard';
+import type { AuthedRequest } from './supabase-auth.guard';
 
 /** User trong DB của người gọi API. Chưa đăng ký (POST users/register) thì trả 403. */
 export const CurrentDbUser = createParamDecorator((_data: unknown, ctx: ExecutionContext): User => {

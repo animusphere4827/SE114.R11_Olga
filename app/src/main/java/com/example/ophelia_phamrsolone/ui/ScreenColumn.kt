@@ -30,7 +30,7 @@ internal fun ReturnButton(label: String, onClick: () -> Unit) {
 internal fun AccountSummary(name: String, phone: String, role: String) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(name.ifBlank { "Người dùng CrypterFood" }, style = MaterialTheme.typography.titleLarge)
+            Text(name.ifBlank { "Người dùng Kryptchi" }, style = MaterialTheme.typography.titleLarge)
             if (phone.isNotBlank()) Text(phone)
             Text(if (role.equals("Owner", true)) "Chủ quán" else "Khách hàng")
         }

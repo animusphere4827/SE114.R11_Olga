@@ -1,5 +1,4 @@
 // R14 – Unit test máy trạng thái đơn (ShippingInfoService)
-jest.mock('../src/firebase/firebase.module', () => ({ FIREBASE_AUTH: 'FIREBASE_AUTH', FIREBASE_MESSAGING: 'FIREBASE_MESSAGING' }));
 import { Prisma } from '../src/generated/prisma/client';
 import { ShippingInfoService } from '../src/shippinginfo/shippinginfo.service';
 import { makeUser, statusOf } from './helpers';
@@ -58,10 +57,7 @@ describe('Chuyển trạng thái hợp lệ (4 bước)', () => {
     expect(tx.order_status_history.create).toHaveBeenCalledWith({
       data: { shipping_info_id: 7n, old_status: from, new_status: to, changed_by: actor.user_id },
     });
-    expect(notifications.notify).toHaveBeenCalledWith(notifyId, 'Cập nhật đơn hàng', expect.stringContaining('#7'), {
-      type: 'order_status',
-      orderId: '7',
-    });
+    expect(notifications.notify).toHaveBeenCalledWith(notifyId, 'Cập nhật đơn hàng', expect.stringContaining('#7'));
   });
 
   it('Delivered ghi arrived_time', async () => {
@@ -183,7 +179,7 @@ describe('Đánh giá đơn (UC08)', () => {
     expect((prisma as unknown as { ratings: { create: jest.Mock } }).ratings.create).toHaveBeenCalledWith({
       data: { shipping_info_id: 7n, user_id: 1n, star: 5, comment: 'Ngon' },
     });
-    expect(notifications.notify).toHaveBeenCalledWith(2n, 'Đánh giá mới', expect.any(String), { type: 'rating', orderId: '7' });
+    expect(notifications.notify).toHaveBeenCalledWith(2n, 'Đánh giá mới', expect.any(String));
   });
 });
 

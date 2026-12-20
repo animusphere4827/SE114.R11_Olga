@@ -45,7 +45,7 @@ fun HomeScreen(
             Surface(color = colors.primary, shape = androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("CrypterFood", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                        Text("Kryptchi", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                         TextButton(
                             onClick = if (signedIn) onCart else onAccount,
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -78,7 +78,7 @@ fun HomeScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Bạn muốn ăn gì?", style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer)
+                        Text("Hôm nay ăn món Hàn gì?", style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer)
                         OutlinedButton(
                             onClick = { onSearch("") },
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -89,7 +89,7 @@ fun HomeScreen(
                         }
                     }
                     Image(
-                        painterResource(R.drawable.food_com_tam), contentDescription = null,
+                        painterResource(R.drawable.food_bibimbap), contentDescription = null,
                         modifier = Modifier.width(112.dp).height(104.dp)
                             .padding(end = 8.dp).clip(MaterialTheme.shapes.medium),
                         contentScale = ContentScale.Crop,

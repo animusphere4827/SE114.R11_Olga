@@ -18,16 +18,16 @@ export function ApiDoc(summary: string, opts: { query?: Q[]; body?: object; res?
 const PAGE: Q[] = [{ name: 'pageNumber', type: 'number', desc: 'bắt đầu từ 0' }, { name: 'pageSize', type: 'number', desc: 'mặc định 10' }];
 export const Q = { PAGE };
 
-const RESTAURANT = { id: 1, name: 'Com Tam Ba Ghien', cldnrUrl: null, address: { name: 'Thu Duc', longitude: 106.8, latitude: 10.87 } };
+const RESTAURANT = { id: 1, name: 'Kryptchi Seoul', cldnrUrl: null, address: { name: 'Thu Duc', longitude: 106.8, latitude: 10.87 } };
 const FOOD = {
-    id: 3, foodName: 'Com suon', description: 'Com suon nuong', soldAmount: 12, available: true, price: 45000,
+    id: 3, foodName: 'Bibimbap bò', description: 'Cơm trộn rau củ và bò xào', soldAmount: 12, available: true, price: 45000,
     foodCategory: { id: 1, name: 'Com' }, restaurant: RESTAURANT, cldnrUrl: 'https://.../food-images/owner-1/abc.jpg',
 };
 const USER = { name: 'Khach hang mau', phoneNumber: '0900000002', role: 'User', pfpUrl: null };
 
 export const EX = {
     food: FOOD,
-    foodBody: { foodName: 'Com suon', description: 'Com suon nuong', price: 45000, categoryId: 1, cldnrUrl: null, available: true },
+    foodBody: { foodName: 'Bibimbap bò', description: 'Cơm trộn rau củ và bò xào', price: 45000, categoryId: 1, cldnrUrl: null, available: true },
     cart: { restaurant: RESTAURANT, orderDetails: [{ foodItem: FOOD, amount: 2 }], totalAmount: 90000 },
     user: USER,
     orderBody: {

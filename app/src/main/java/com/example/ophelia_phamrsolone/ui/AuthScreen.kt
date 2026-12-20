@@ -65,7 +65,7 @@ internal fun AccountHeader(title: String, description: String) {
         color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
     ) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("CrypterFood", style = MaterialTheme.typography.labelLarge)
+            Text("Kryptchi", style = MaterialTheme.typography.labelLarge)
             Text(title, style = MaterialTheme.typography.headlineMedium)
             Text(description, style = MaterialTheme.typography.bodyMedium)
         }

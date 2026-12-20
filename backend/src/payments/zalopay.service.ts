@@ -74,7 +74,7 @@ export class ZaloPayService {
                 amount: String(amount),
                 item,
                 embed_data: embedData,
-                description: `CrypterFood - Thanh toan don hang #${order.shipping_info_id}`,
+                description: `Kryptchi - Thanh toan don hang #${order.shipping_info_id}`,
                 bank_code: '',
                 callback_url: this.config.get('ZALOPAY_CALLBACK_URL', { infer: true }),
                 mac,
@@ -131,7 +131,6 @@ export class ZaloPayService {
                 payment.shipping_info.user_id,
                 'Thanh toán thành công',
                 `Đơn #${payment.shipping_info_id} đã thanh toán qua ZaloPay`,
-                { type: 'payment', orderId: String(payment.shipping_info_id) },
             );
             return { return_code: 1, return_message: 'success' };
         } catch {

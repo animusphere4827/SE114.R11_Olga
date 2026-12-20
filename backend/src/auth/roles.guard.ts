@@ -6,7 +6,7 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AuthedRequest } from './firebase-auth.guard';
+import type { AuthedRequest } from './supabase-auth.guard';
 
 export type Role = 'User' | 'Owner' | 'Admin';
 export const ROLES_KEY = 'roles';

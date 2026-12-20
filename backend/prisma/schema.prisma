@@ -1,6 +1,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // Build Docker chay "prisma generate" truoc khi co tsconfig.json nen phai ghi ro CommonJS
+  moduleFormat = "cjs"
 }
 
 datasource db {
@@ -22,7 +24,9 @@ model User {
   ratings              ratings[]
   restaurants          restaurants?
   shipping_info        shipping_info[]
+  /// Uid cũ của Firebase Auth, không còn dùng; giữ lại để có thể quay về bản cũ.
   firebase_uid         String?              @unique @db.VarChar(128)
+  supabase_uid         String?              @unique @db.Uuid
 
   @@map("users")
 }
