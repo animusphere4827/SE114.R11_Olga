@@ -10,15 +10,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.bumptech.glide.Glide
 
 @Composable
-internal fun FoodPhoto(drawable: Int, url: String?, name: String, modifier: Modifier) {
-    if (drawable == 0 && url.isNullOrBlank()) return
+internal fun FoodPhoto(url: String?, name: String, modifier: Modifier) {
+    if (url.isNullOrBlank()) return
     val placeholder = MaterialTheme.colorScheme.surfaceVariant.toArgb()
     AndroidView(modifier = modifier, factory = { context ->
         ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
     }, onRelease = { Glide.with(it).clear(it) }, update = { view ->
         view.contentDescription = name
-        val source: Any? = if (drawable != 0) drawable else url
-        Glide.with(view).load(source)
+        Glide.with(view).load(url)
             .placeholder(ColorDrawable(placeholder))
             .error(ColorDrawable(placeholder))
             .centerCrop()

@@ -19,6 +19,9 @@ android {
         applicationId = "com.example.ophelia_phamrsolone"
         minSdk = 24
         targetSdk = 35
+        val menuName = configValue("MENU_RESTAURANT_NAME", "Kryptchi Seoul")
+        buildConfigField("String", "MENU_RESTAURANT_NAME", "\"" + menuName.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+        buildConfigField("long", "MENU_RESTAURANT_ID", "${configValue("MENU_RESTAURANT_ID", "0").toLong()}L")
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -50,7 +53,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation("androidx.appcompat:appcompat:1.7.1")
-    implementation("com.google.android.material:material:1.13.0")
     implementation("com.github.bumptech.glide:glide:4.16.0")
 
     // Jetpack Compose UI

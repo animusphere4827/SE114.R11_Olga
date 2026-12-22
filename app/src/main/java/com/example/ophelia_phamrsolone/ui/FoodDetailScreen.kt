@@ -17,7 +17,7 @@ fun FoodDetailScreen(
 ) {
     var quantity by rememberSaveable { mutableIntStateOf(1) }
     ScreenColumn("Chi tiết món", onBack) {
-        FoodPhoto(0, imageUrl, name, Modifier.fillMaxWidth().height(216.dp).clip(MaterialTheme.shapes.large))
+        FoodPhoto(imageUrl, name, Modifier.fillMaxWidth().height(216.dp).clip(MaterialTheme.shapes.large))
         Text(name, style = MaterialTheme.typography.headlineMedium)
         Text(restaurant, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(price, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
