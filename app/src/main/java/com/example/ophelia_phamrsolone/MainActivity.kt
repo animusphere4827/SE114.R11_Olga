@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -28,54 +28,17 @@ import com.example.ophelia_phamrsolone.api.*
 import com.example.ophelia_phamrsolone.api.dto.*
 import com.example.ophelia_phamrsolone.repository.*
 import com.example.ophelia_phamrsolone.repository.AuthRepository.AuthCallback
-import com.example.ophelia_phamrsolone.repository.NotificationRepository.NotificationCallback
-import com.example.ophelia_phamrsolone.repository.OrderRepository.OrderCallback
-import com.example.ophelia_phamrsolone.api.ErrorInterceptor.OnSessionExpiredListener
+import com.example.ophelia_phamrsolone.repository.ApiCalls.ActionCallback
+import com.example.ophelia_phamrsolone.repository.ApiCalls.ResultCallback
 import com.example.ophelia_phamrsolone.service.OrderNotifier
 import com.example.ophelia_phamrsolone.util.LocationHelper
 import com.example.ophelia_phamrsolone.util.LocationHelper.LocationResultCallback
-import com.example.ophelia_phamrsolone.ui.AuthScreen
-import com.example.ophelia_phamrsolone.ui.RegisterScreen
-import com.example.ophelia_phamrsolone.ui.HomeFoodUi
-import com.example.ophelia_phamrsolone.ui.HomeScreen
-import com.example.ophelia_phamrsolone.ui.SearchScreen
-import com.example.ophelia_phamrsolone.ui.FoodDetailScreen
-import com.example.ophelia_phamrsolone.ui.CartItemUi
-import com.example.ophelia_phamrsolone.ui.CartScreen
-import com.example.ophelia_phamrsolone.ui.ConfirmLineUi
-import com.example.ophelia_phamrsolone.ui.ConfirmOrderScreen
-import com.example.ophelia_phamrsolone.ui.OrderCardUi
-import com.example.ophelia_phamrsolone.ui.OrdersScreen
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper
 import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper.ZaloPayOrderCallback
 import com.example.ophelia_phamrsolone.zalopay.ZaloPayHelper.ZaloPayPaymentListener
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
-import java.text.NumberFormat
+import com.example.ophelia_phamrsolone.util.Money
 import java.util.Locale
 
-/**
- * Kryptchi - Food Delivery Android Application.
- * Kết nối với REST backend qua Retrofit (Azure Live Backend).
- * Tích hợp đầy đủ F01 - F16:
- * - F05: Đăng ký bằng email + mật khẩu
- * - F06: Đăng nhập, Auto-login, Phân quyền Role (User vs Owner)
- * - F07/F19: Thông báo đơn hàng khi app đang mở
- * - F08: Màn hồ sơ hiển thị dữ liệu thật
- * - F09: Home: 3 tab gợi ý (Gần bạn, Bán chạy, Đánh giá 4.8+) + Phân trang dữ liệu
- * - F10: Quyền vị trí & FusedLocation lấy tọa độ GPS thực tế
- * - F11: Tìm kiếm món theo từ khóa, danh mục, gợi ý nhanh
- * - F12: Màn chi tiết món với kích thước (Size), số lượng, ghi chú
- * - F13: Giỏ hàng nhóm theo nhà hàng với subtotal từng quán
- * - F14: Chọn địa chỉ trên bản đồ tương tác & Reverse Geocoding
- * - F15: Màn xác nhận & tạo đơn hàng chuẩn REST API
- * - F16: Tích hợp thanh toán ZaloPay SDK Sandbox & Deep link
- */
 class MainActivity : ComponentActivity() {
     private var askedNotificationPermission = false
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
@@ -101,13 +64,11 @@ class MainActivity : ComponentActivity() {
     private var ownerOrderFilter: String? = null
     private val cart = mutableStateListOf<Line>()
 
-
     private val recommendations = mutableStateListOf<HomeFoodUi>()
-    private var homeTab by mutableIntStateOf(1)
+    private var homeTab by mutableIntStateOf(0)
     private var homePage by mutableIntStateOf(0)
     private var homeLoading by mutableStateOf(false)
     private var homeError by mutableStateOf<String?>(null)
-    private var homeHasNext by mutableStateOf(false)
     private var homeRequest = 0
     private var cartLoading by mutableStateOf(false)
     private var cartError by mutableStateOf<String?>(null)
@@ -147,7 +108,7 @@ class MainActivity : ComponentActivity() {
                             destinations.filter { !ownerNavigation || it.first != Screen.CART }.forEach { (target, label, icon) ->
                                 NavigationBarItem(selected = selectedTab() == target, onClick = { show(target) },
                                     icon = {
-                                        val bitmap = remember(icon) { getDrawable(icon)!!.toBitmap().asImageBitmap() }
+                                        val bitmap = remember(icon) { AppCompatResources.getDrawable(this@MainActivity, icon)!!.toBitmap().asImageBitmap() }
                                         Icon(bitmap, null, Modifier.size(24.dp))
                                     }, label = { Text(label) }, alwaysShowLabel = false)
                             }
@@ -174,6 +135,7 @@ class MainActivity : ComponentActivity() {
                     signedIn = true
                     applyRoleNavigation(info.role)
                     if (screen == Screen.HOME) show(Screen.HOME)
+                    if (!ownerNavigation) fetchFoodsFromApi()
                 }
                 override fun onError(message: String?) { toast(message) }
             })
@@ -209,11 +171,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F06: Điều hướng role (Role Navigation) – Khách hàng (User) vs Chủ quán (Owner)
-    // ─────────────────────────────────────────────────────────────────────────
     private fun applyRoleNavigation(role: String?) {
-        ownerNavigation = role.equals("Owner", true) || role.equals("Admin", true)
+        ownerNavigation = AuthRepository.isOwnerRole(role)
     }
 
     private fun selectedTab() = when (screen) {
@@ -225,9 +185,7 @@ class MainActivity : ComponentActivity() {
         else -> screen
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F10: Lấy vị trí thực tế bằng GPS FusedLocationProviderClient
-    // ─────────────────────────────────────────────────────────────────────────
     private fun fetchLocationFromGps(showToast: Boolean) {
         if (!LocationHelper.hasLocationPermission(this)) {
             LocationHelper.requestLocationPermission(this)
@@ -306,122 +264,120 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-
-
     private fun toast(s: String?) {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
     }
 
-    private fun cash(n: Number): String =
-        NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN")).format(n.toDouble())
+    private fun cash(n: Number): String = Money.vnd(n.toDouble())
 
-    private fun subtotal(): Double =
-        cart.filter { it.food.restaurantId == checkoutRestaurantId }.sumOf { it.food.price * it.quantity }
-
-
-
-    // ─────────────────────────────────────────────────────────────────────────
     // F06: AUTH – Đăng nhập tài khoản & Điều hướng Role
-    // ─────────────────────────────────────────────────────────────────────────
-    private fun auth() {
-        val repo = AuthRepository.getInstance()
-        fun callback(done: () -> Unit) = object : AuthCallback {
-            override fun onSuccess(info: UserInfoDto) {
-                done()
-                signedIn = true
-                applyRoleNavigation(info.role)
-                cart.clear()
-                show(Screen.HOME)
-                fetchFoodsFromApi()
-            }
-            override fun onError(message: String?) { done(); toast(message) }
+    private var accountEmail = ""
+
+    private fun authCallback(done: (String?) -> Unit) = object : AuthCallback {
+        override fun onSuccess(info: UserInfoDto) {
+            done(null)
+            if (isFinishing || isDestroyed) return
+            accountEmail = ""
+            signedIn = true
+            applyRoleNavigation(info.role)
+            cart.clear()
+            show(Screen.HOME)
+            if (!ownerNavigation) fetchFoodsFromApi()
         }
+
+        override fun onError(message: String?) {
+            done(message ?: "Không thể xác thực tài khoản. Vui lòng thử lại.")
+        }
+    }
+
+    private fun auth() {
         page = {
             AuthScreen(
-                onLogin = { email, password, done -> repo.login(email, password, callback(done)) },
-                onRegister = { show(Screen.REGISTER) },
-                onBrowse = { show(Screen.HOME); fetchFoodsFromApi() },
+                initialEmail = accountEmail,
+                onLogin = { email, password, done ->
+                    AuthRepository.getInstance().login(email, password, authCallback(done))
+                },
+                onRegister = { accountEmail = it; show(Screen.REGISTER) },
+                onBrowse = { accountEmail = ""; show(Screen.HOME); fetchFoodsFromApi() },
             )
         }
     }
 
-
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // F05: REGISTER – Màn đăng ký tài khoản bằng email + mật khẩu
-    // ─────────────────────────────────────────────────────────────────────────
     private fun register() {
-        val repo = AuthRepository.getInstance()
         page = {
             RegisterScreen(
-                onBack = { show(Screen.AUTH) },
-                onRegister = { name, phone, role, email, password, done ->
-                    repo.register(email, password, name, role, phone,
-                        object : AuthCallback {
-                            override fun onSuccess(info: UserInfoDto) {
-                                done()
-                                signedIn = true
-                                applyRoleNavigation(info.role)
-                                show(Screen.HOME)
-                                fetchFoodsFromApi()
-                            }
-                            override fun onError(message: String?) { done(); toast(message) }
-                        })
+                initialEmail = accountEmail,
+                onBack = { accountEmail = it; show(Screen.AUTH) },
+                onRegister = { name, phone, email, password, done ->
+                    AuthRepository.getInstance().register(email, password, name, phone, authCallback(done))
                 },
             )
         }
     }
 
+    private val menu = RestaurantMenu()
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Tải danh sách món từ GET /fooditems
-    // ─────────────────────────────────────────────────────────────────────────
+    private fun <T> loadMenuPages(
+        version: Int,
+        request: (Int, Int, ResultCallback<List<T>>) -> Unit,
+        failed: (String) -> Unit,
+        loaded: (List<T>) -> Unit,
+    ) {
+        val result = mutableListOf<T>()
+        val size = 100
+        fun load(index: Int) {
+            request(index, size, object : ResultCallback<List<T>> {
+                override fun onSuccess(data: List<T>) {
+                    if (version != homeRequest) return
+                    result.addAll(data)
+                    if (data.size == size) load(index + 1) else loaded(result)
+                }
+
+                override fun onError(message: String) {
+                    if (version == homeRequest) failed(message)
+                }
+            })
+        }
+        load(0)
+    }
+
     private fun fetchFoodsFromApi() {
         val version = ++homeRequest
         homeLoading = true
+        homePage = 0
         homeError = null
         recommendations.clear()
-        if (homeTab == 0 && address.isNullOrBlank()) {
+        var summaries = emptyList<FoodNearbyDto>()
+        var details: List<FoodItemDetailDto>? = null
+        val authenticated = signedIn
+
+        fun showMenu() {
+            if (authenticated && details == null) return
+            recommendations.clear()
+            recommendations.addAll(menu.items(summaries, details))
             homeLoading = false
-            homeError = "Vui lòng chọn vị trí giao hàng để xem món gần bạn"
-            homeHasNext = false
-            return
         }
-        val api = ApiClient.getInstance().foodApi
-        val call = when (homeTab) {
-            0 -> api.getRecommendedByLocation(selectedLongitude, selectedLatitude, homePage, pageSize)
-            1 -> api.getRecommendedBySoldAmount(homePage, pageSize)
-            else -> api.getRecommendedByRating(homePage, pageSize)
+
+        fun fail(message: String) {
+            homeLoading = false
+            homeError = message
         }
-        call.enqueue(object : Callback<MutableList<FoodNearbyDto>> {
-            override fun onResponse(call: Call<MutableList<FoodNearbyDto>>, response: Response<MutableList<FoodNearbyDto>>) {
-                if (version != homeRequest) return
-                homeLoading = false
-                val items = response.body()
-                if (!response.isSuccessful || items == null) {
-                    homeError = "Không thể tải món ăn (HTTP ${response.code()}). Vui lòng thử lại."
-                    homeHasNext = false
-                    return
-                }
-                recommendations.addAll(items.filter { it.foodId != null }.map {
-                    HomeFoodUi(it.foodId.toString(), it.name.orEmpty(), it.restaurantName.orEmpty(), "",
-                        (it.rating?.avgRating ?: 0.0).toFloat(),
-                        if (homeTab == 0) it.distanceInKm else null, it.soldAmount ?: 0, imageUrl = it.imgUrl)
-                })
-                homeHasNext = items.size == pageSize
+
+        if (authenticated) {
+            loadMenuPages<FoodItemDetailDto>(version,
+                { page, size, callback -> FoodRepository.menu(page, size, menu.restaurantId, callback) },
+                ::fail) {
+                details = it
+                showMenu()
             }
-            override fun onFailure(call: Call<MutableList<FoodNearbyDto>>, error: Throwable) {
-                if (version != homeRequest) return
-                homeLoading = false
-                homeHasNext = false
-                homeError = "Không thể kết nối máy chủ. Kiểm tra mạng và thử lại."
-            }
-        })
+        }
+        loadMenuPages<FoodNearbyDto>(version, FoodRepository::bestSellers,
+            { if (!authenticated) fail(it) }) {
+            summaries = it
+            showMenu()
+        }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // F09: HOME – 3 Tab gợi ý + Phân trang (Paging) & F10: Vị trí
-    // ─────────────────────────────────────────────────────────────────────────
     private fun ownerDashboard() {
         val statuses = listOf(
             "pending" to "Chờ duyệt",
@@ -443,9 +399,9 @@ class MainActivity : ComponentActivity() {
         }
 
         statuses.forEach { (status, _) ->
-            OrderRepository.getInstance().getOwnerOrdersByStatus(
+            OrderRepository.getOwnerOrdersByStatus(
                 status,
-                object : OrderCallback<MutableList<ShippingInfoDto?>?> {
+                object : ResultCallback<MutableList<ShippingInfoDto?>?> {
                     override fun onSuccess(list: MutableList<ShippingInfoDto?>?) {
                         finishLoad(status, list?.size ?: 0)
                     }
@@ -500,12 +456,15 @@ class MainActivity : ComponentActivity() {
             return
         }
         page = {
+            val foods = recommendations.sortedMenu(homeTab)
+            val start = homePage * pageSize
             HomeScreen(
-                address.orEmpty(), recommendations, homeTab, homePage, homeLoading, homeError, homeHasNext,
-                onTab = { homeTab = it; homePage = 0; fetchFoodsFromApi() },
-                onPage = { homePage = it; fetchFoodsFromApi() },
-                onRetry = { fetchFoodsFromApi() },
-                onSearch = { keyword -> if (signedIn) search(keyword) else show(Screen.AUTH) },
+                address.orEmpty(), foods.drop(start).take(pageSize), homeTab, homePage,
+                homeLoading, homeError, start + pageSize < foods.size,
+                onTab = { homeTab = it; homePage = 0 },
+                onPage = { homePage = it },
+                onRetry = ::fetchFoodsFromApi,
+                onSearch = ::search,
                 onFood = { id -> openFood(id) },
                 onCart = { show(Screen.CART) },
                 onAddress = { show(Screen.MAP) },
@@ -528,19 +487,26 @@ class MainActivity : ComponentActivity() {
         fun load() {
             loading = true
             error = null
-            ApiClient.getInstance().foodApi.getFoodById(foodId).enqueue(object : Callback<FoodItemDetailDto> {
-                override fun onResponse(call: Call<FoodItemDetailDto>, response: Response<FoodItemDetailDto>) {
+            FoodRepository.getFoodById(foodId, object : ResultCallback<FoodItemDetailDto> {
+                override fun onSuccess(dto: FoodItemDetailDto) {
                     if (screen != Screen.FOOD || foodRequestId != foodId) return
                     loading = false
-                    val dto = response.body()
-                    if (response.isSuccessful && dto != null && dto.id != null) {
-                        selected = foodFromDto(dto)
-                        food()
-                    } else error = "Không thể tải món ăn (HTTP ${response.code()})"
+                    if (dto.id != foodId || !menu.matches(dto.restaurant?.id, dto.restaurant?.name)) {
+                        error = "Dữ liệu món ăn không hợp lệ"
+                        return
+                    }
+                    if (dto.price == null) {
+                        error = "Món này chưa có giá. Vui lòng thử lại sau."
+                        return
+                    }
+                    selected = foodFromDto(dto)
+                    food()
                 }
-                override fun onFailure(call: Call<FoodItemDetailDto>, failure: Throwable) {
+
+                override fun onError(message: String) {
+                    if (screen != Screen.FOOD || foodRequestId != foodId) return
                     loading = false
-                    error = "Không thể kết nối máy chủ"
+                    error = message
                 }
             })
         }
@@ -566,49 +532,21 @@ class MainActivity : ComponentActivity() {
         sold = dto.soldAmount ?: 0,
     )
 
-
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // F11: SEARCH – Tìm kiếm món ăn chuyên sâu theo từ khóa & danh mục
-    // ─────────────────────────────────────────────────────────────────────────
     private fun search(initial: String) {
         screen = Screen.SEARCH
-        var items by mutableStateOf(emptyList<HomeFoodUi>())
-        var loading by mutableStateOf(false)
-        var error by mutableStateOf<String?>(null)
         var index by mutableIntStateOf(0)
-        var hasNext by mutableStateOf(false)
-        var version = 0
-        fun load(pageNumber: Int) {
-            index = pageNumber
-            val request = ++version
-            loading = true
-            error = null
-            ApiClient.getInstance().foodApi.list(pageNumber, pageSize, initial).enqueue(object : Callback<MutableList<FoodItemDetailDto>> {
-                override fun onResponse(call: Call<MutableList<FoodItemDetailDto>>, response: Response<MutableList<FoodItemDetailDto>>) {
-                    if (request != version) return
-                    loading = false
-                    val data = response.body()
-                    if (!response.isSuccessful || data == null) { error = "Không thể tìm món (HTTP ${response.code()})"; return }
-                    items = data.filter { it.id != null }.map {
-                        HomeFoodUi(it.id.toString(), it.foodName.orEmpty(), it.restaurant?.name.orEmpty(),
-                            cash(it.price ?: 0.0), 0f, null, it.soldAmount ?: 0, imageUrl = it.cldnrUrl)
-                    }
-                    hasNext = data.size == pageSize
-                }
-                override fun onFailure(call: Call<MutableList<FoodItemDetailDto>>, failure: Throwable) {
-                    if (request == version) { loading = false; error = "Không thể kết nối máy chủ" }
-                }
-            })
+        page = {
+            val matches = recommendations.filter { it.name.contains(initial.trim(), ignoreCase = true) }
+            val start = index * pageSize
+            SearchScreen(initial, matches.drop(start).take(pageSize), homeLoading, homeError,
+                index, start + pageSize < matches.size, signedIn,
+                onSearch = ::search, onPage = {
+                    if (homeError != null) fetchFoodsFromApi() else index = it
+                }, onFood = ::openFood, onBack = { show(Screen.HOME) })
         }
-        page = { SearchScreen(initial, items, loading, error, index, hasNext,
-            onSearch = { search(it) }, onPage = ::load, onFood = ::openFood, onBack = { show(Screen.HOME) }) }
-        load(0)
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F12: FOOD DETAIL – Màn hình chi tiết món (Ảnh, Size, Số lượng, Ghi chú)
-    // ─────────────────────────────────────────────────────────────────────────
     private fun food() {
         val item = selected ?: return show(Screen.HOME)
         page = {
@@ -620,15 +558,14 @@ class MainActivity : ComponentActivity() {
     private fun addFood(item: Food, quantity: Int) {
         if (cartBusy) return
         cartBusy = true
-        val repo = CartRepository.getInstance()
-        repo.getCartByRestaurant(item.restaurantId, object : CartRepository.CartCallback<CartItemDto> {
+        CartRepository.getCartByRestaurant(item.restaurantId, object : ResultCallback<CartItemDto> {
             override fun onSuccess(data: CartItemDto) {
                 val current = data.orderDetails.orEmpty().firstOrNull { it.foodItem?.id?.toString() == item.id }?.amount ?: 0
                 save(current + quantity)
             }
             override fun onError(message: String?) {
                 // A restaurant may not yet have a cart. Load all carts to distinguish an empty cart from an API error.
-                repo.getAllCarts(object : CartRepository.CartCallback<MutableList<CartItemDto>> {
+                CartRepository.getAllCarts(object : ResultCallback<MutableList<CartItemDto>> {
                     override fun onSuccess(data: MutableList<CartItemDto>) {
                         val current = data.flatMap { it.orderDetails.orEmpty() }.firstOrNull { it.foodItem?.id?.toString() == item.id }?.amount ?: 0
                         save(current + quantity)
@@ -637,7 +574,7 @@ class MainActivity : ComponentActivity() {
                 })
             }
             private fun save(amount: Int) {
-                repo.addToCart(item.id.toLong(), amount, object : CartRepository.ActionCallback {
+                CartRepository.addToCart(item.id.toLong(), amount, object : ActionCallback {
                     override fun onSuccess() {
                         cartBusy = false
                         toast("Đã thêm món vào giỏ")
@@ -649,9 +586,7 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F13: CART – Giỏ hàng nhóm theo nhà hàng (Grouped by Restaurant)
-    // ─────────────────────────────────────────────────────────────────────────
     private fun cart() {
         page = {
             CartScreen(
@@ -669,13 +604,13 @@ class MainActivity : ComponentActivity() {
     private fun loadCart() {
         cartLoading = true
         cartError = null
-        CartRepository.getInstance().getAllCarts(object : CartRepository.CartCallback<MutableList<CartItemDto>> {
+        CartRepository.getAllCarts(object : ResultCallback<MutableList<CartItemDto>> {
             override fun onSuccess(data: MutableList<CartItemDto>) {
                 cart.clear()
                 data.forEach { group ->
                     group.orderDetails.orEmpty().forEach { line ->
                         val dto = line.foodItem
-                        if (dto?.id != null && dto.restaurant?.id != null) {
+                        if (dto?.id != null && dto.restaurant?.id != null && menu.matches(dto.restaurant.id, dto.restaurant.name)) {
                             cart.add(Line(foodFromDto(dto), line.amount ?: 0))
                         }
                     }
@@ -689,18 +624,16 @@ class MainActivity : ComponentActivity() {
     private fun updateCart(id: Long, quantity: Int) {
         if (cartBusy || cartLoading) return
         cartBusy = true
-        val callback = object : CartRepository.ActionCallback {
+        val callback = object : ActionCallback {
             override fun onSuccess() { cartBusy = false; loadCart() }
             override fun onError(message: String?) { cartBusy = false; toast(message) }
         }
-        if (quantity <= 0) CartRepository.getInstance().removeCartItem(id, callback)
-        else CartRepository.getInstance().addToCart(id, quantity, callback)
+        if (quantity <= 0) CartRepository.removeCartItem(id, callback)
+        else CartRepository.addToCart(id, quantity, callback)
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F15: CONFIRM – Màn xác nhận chi tiết món, địa chỉ & Tạo đơn hàng
     // F16: Tích hợp thanh toán ZaloPay Sandbox
-    // ─────────────────────────────────────────────────────────────────────────
     private fun confirm() {
         val lines = cart.filter { it.food.restaurantId == checkoutRestaurantId }
         if (lines.isEmpty()) {
@@ -741,7 +674,7 @@ class MainActivity : ComponentActivity() {
             if (cashPayment) "Cash" else "ZaloPay",
             AddressDto(address, selectedLongitude, selectedLatitude), note.trim(),
         )
-        OrderRepository.getInstance().createOrder(request, object : OrderCallback<CreateOrderResponseDto> {
+        OrderRepository.createOrder(request, object : ResultCallback<CreateOrderResponseDto> {
             override fun onSuccess(response: CreateOrderResponseDto) {
                 placingOrder = false
                 val id = response.id
@@ -754,7 +687,7 @@ class MainActivity : ComponentActivity() {
                 currentShippingInfo = null
                 pendingOrderIdFromNotification = id
                 // The order already exists. All retries continue from its detail screen.
-                CartRepository.getInstance().clearCart(restaurantId, object : CartRepository.ActionCallback {
+                CartRepository.clearCart(restaurantId, object : ActionCallback {
                     override fun onSuccess() { cart.removeAll { it.food.restaurantId == restaurantId } }
                     override fun onError(message: String?) { toast("Đơn #$id đã tạo. Giỏ hàng chưa làm mới, vui lòng kiểm tra trước khi đặt lại.") }
                 })
@@ -797,16 +730,13 @@ class MainActivity : ComponentActivity() {
 
     /** Xử lý khi không kết nối được server: vẫn cho đặt hàng với ID tạm  */
 
-
     private fun orderSuccess() {
         pendingOrderIdFromNotification = pendingCreatedOrderId ?: -1
         currentShippingInfo = null
         show(Screen.ORDER)
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F17: Màn Đơn hàng – hiển thị danh sách đơn thực tế + filter tab
-    // ─────────────────────────────────────────────────────────────────────────
     private fun orders() {
         val isOwnerCompose = ownerNavigation
         val ordersState = mutableStateListOf<OrderCardUi>()
@@ -819,7 +749,7 @@ class MainActivity : ComponentActivity() {
             if (isOwnerCompose) ownerOrderFilter = status
             loadingState.value = true
             ordersState.clear()
-            val callback = object : OrderCallback<MutableList<ShippingInfoDto?>?> {
+            val callback = object : ResultCallback<MutableList<ShippingInfoDto?>?> {
                 override fun onSuccess(list: MutableList<ShippingInfoDto?>?) {
                     runOnUiThread {
                         if (version != requestVersion) return@runOnUiThread
@@ -835,15 +765,15 @@ class MainActivity : ComponentActivity() {
                     runOnUiThread { if (version == requestVersion) { loadingState.value = false; toast(msg) } }
                 }
             }
-            if (isOwnerCompose) OrderRepository.getInstance().getOwnerOrdersByStatus(status ?: "pending", callback)
-            else if (status == null) OrderRepository.getInstance().getAllOrders(callback)
-            else OrderRepository.getInstance().getOrdersByStatus(status, callback)
+            if (isOwnerCompose) OrderRepository.getOwnerOrdersByStatus(status ?: "pending", callback)
+            else if (status == null) OrderRepository.getAllOrders(callback)
+            else OrderRepository.getOrdersByStatus(status, callback)
         }
         page = {
             CrypterTheme {
                 OrdersScreen(isOwnerCompose, ordersState, loadingState.value, activeStatus, { status -> loadOrders(status) }, { loadOrders(activeStatus) }, { id ->
                     val versionForDetail = ++requestVersion
-                    OrderRepository.getInstance().getOrderDetail(id, object : OrderCallback<ShippingInfoDto> {
+                    OrderRepository.getOrderDetail(id, object : ResultCallback<ShippingInfoDto> {
                         override fun onSuccess(info: ShippingInfoDto) { runOnUiThread { if (screen == Screen.ORDERS && versionForDetail == requestVersion) { currentShippingInfo = info; show(Screen.ORDER) } } }
                         override fun onError(msg: String?) { runOnUiThread { toast("Không thể tải chi tiết đơn: " + msg) } }
                     })
@@ -865,15 +795,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-
-
-    // ─────────────────────────────────────────────────────────────────────────
     // F17: Chi tiết đơn hàng – dữ liệu thực tế, F18 entry point
-    // ─────────────────────────────────────────────────────────────────────────
     private fun order() {
         val remoteId = pendingOrderIdFromNotification.takeIf { it > 0 } ?: currentShippingInfo?.id ?: pendingCreatedOrderId
         pendingOrderIdFromNotification = -1
-        val repo = OrderRepository.getInstance()
         var detail by mutableStateOf(currentShippingInfo)
         var busy by mutableStateOf(false)
         var error by mutableStateOf<String?>(null)
@@ -881,7 +806,7 @@ class MainActivity : ComponentActivity() {
             val id = remoteId ?: return
             busy = true
             error = null
-            repo.getOrderDetail(id, object : OrderCallback<ShippingInfoDto> {
+            OrderRepository.getOrderDetail(id, object : ResultCallback<ShippingInfoDto> {
                 override fun onSuccess(info: ShippingInfoDto) { detail = info; busy = false }
                 override fun onError(msg: String?) { error = msg ?: "Không thể tải đơn"; busy = false }
             })
@@ -921,12 +846,12 @@ class MainActivity : ComponentActivity() {
                     if (si.id != null && (ownerNavigation && next != null || acceptDelivery)) {
                         Button(enabled = !busy && error == null, onClick = {
                             busy = true
-                            val callback = object : OrderRepository.SimpleCallback {
+                            val callback = object : ActionCallback {
                                 override fun onSuccess() { refresh() }
                                 override fun onError(msg: String?) { busy = false; toast(msg) }
                             }
-                            if (acceptDelivery) repo.setCompleted(si.id, callback)
-                            else repo.updateOwnerOrder(si.id, next, callback)
+                            if (acceptDelivery) OrderRepository.setCompleted(si.id, callback)
+                            else OrderRepository.updateOwnerOrder(si.id, next, callback)
                         }) { Text(if (acceptDelivery) "Xác nhận đã nhận hàng" else if (next == "Approved") "Duyệt đơn" else statusLabel(next)) }
                     }
                     if (!ownerNavigation && si.status == "Completed") {
@@ -950,9 +875,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F14: MAP – Chọn địa chỉ trên bản đồ tương tác & Reverse Geocoding
-    // ─────────────────────────────────────────────────────────────────────────
     private fun map() {
         val back = { show(if (cart.isEmpty()) Screen.HOME else Screen.CONFIRM) }
         val mapHtml = ("<!DOCTYPE html><html><head>"
@@ -994,8 +917,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -1009,20 +930,19 @@ class MainActivity : ComponentActivity() {
         else ZaloPayHelper.getInstance().handleDeepLink(intent, null)
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // F20: Màn danh sách thông báo – real data + markAsRead + deep-link
-    // ─────────────────────────────────────────────────────────────────────────
     private fun notifications() {
-        val inbox = NotificationRepository.getInstance()
         var entries by mutableStateOf(emptyList<NotificationDto>())
         val read = mutableStateListOf<Long>()
+        val pending = mutableSetOf<Long>()
+        val orderPattern = Regex("""(?:đơn|order)[^\d]*(\d+)""", RegexOption.IGNORE_CASE)
         var loading by mutableStateOf(false)
         var error by mutableStateOf<String?>(null)
         fun refresh() {
             if (loading) return
             loading = true
             error = null
-            inbox.getNotifications(object : NotificationCallback<MutableList<NotificationDto>> {
+            NotificationRepository.getNotifications(object : ResultCallback<MutableList<NotificationDto>> {
                 override fun onSuccess(list: MutableList<NotificationDto>) { entries = list; loading = false }
                 override fun onError(msg: String?) { error = msg ?: "Không thể tải thông báo"; loading = false }
             })
@@ -1037,11 +957,21 @@ class MainActivity : ComponentActivity() {
                 entries.forEach { n ->
                     val unread = n.isRead == false && n.id !in read
                     Card(onClick = {
-                        if (unread && n.id != null) {
-                            inbox.markAsRead(n.id, null)
-                            read.add(n.id)
+                        val notificationId = n.id
+                        if (unread && notificationId != null && pending.add(notificationId)) {
+                            NotificationRepository.markAsRead(notificationId, object : ActionCallback {
+                                override fun onSuccess() {
+                                    pending.remove(notificationId)
+                                    read.add(notificationId)
+                                }
+
+                                override fun onError(message: String) {
+                                    pending.remove(notificationId)
+                                    toast(message)
+                                }
+                            })
                         }
-                        val id = Regex("""(?:đơn|order)[^\d]*(\d+)""", RegexOption.IGNORE_CASE)
+                        val id = orderPattern
                             .find(n.content.orEmpty())?.groupValues?.get(1)?.toLongOrNull()
                         if (id != null) {
                             pendingOrderIdFromNotification = id
@@ -1060,11 +990,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-
-
-    // ─────────────────────────────────────────────────────────────────────────
     // F08: PROFILE – Màn hồ sơ hiển thị dữ liệu thật & đăng xuất
-    // ─────────────────────────────────────────────────────────────────────────
     private fun profile() {
         val session = TokenManager.getInstance()
         var name by mutableStateOf(session.userName.orEmpty())
@@ -1134,7 +1060,7 @@ class MainActivity : ComponentActivity() {
                     val id = info?.id
                     if (id != null) {
                         sending = true
-                        OrderRepository.getInstance().rateOrder(id, stars, comment.trim(), object : OrderRepository.SimpleCallback {
+                        OrderRepository.rateOrder(id, stars, comment.trim(), object : ActionCallback {
                             override fun onSuccess() {
                                 toast("Cảm ơn bạn đã đánh giá $stars sao!")
                                 if (screen == Screen.RATING && currentShippingInfo === info) {
@@ -1150,9 +1076,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Data models
-    // ─────────────────────────────────────────────────────────────────────────
     private data class Food(
         val id: String,
         val restaurantId: Long,

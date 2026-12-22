@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SearchScreen(
     initial: String, foods: List<HomeFoodUi>, loading: Boolean, error: String?,
-    page: Int, hasNext: Boolean, onSearch: (String) -> Unit, onPage: (Int) -> Unit,
+    page: Int, hasNext: Boolean, signedIn: Boolean, onSearch: (String) -> Unit, onPage: (Int) -> Unit,
     onFood: (String) -> Unit, onBack: () -> Unit,
 ) {
     var query by rememberSaveable(initial) { mutableStateOf(initial) }
@@ -26,7 +26,7 @@ fun SearchScreen(
         else if (error != null) item { CatalogMessage(error, "Thử lại") { onPage(page) } }
         else {
             if (foods.isEmpty()) item { CatalogMessage("Không tìm thấy món phù hợp") }
-            items(foods, key = { it.id }) { food -> FoodCard(food) { onFood(food.id) } }
+            items(foods, key = { it.id }) { food -> FoodCard(food, signedIn) { onFood(food.id) } }
             if (page > 0 || hasNext) item { PageControls(page, hasNext, onPage) }
         }
     }
