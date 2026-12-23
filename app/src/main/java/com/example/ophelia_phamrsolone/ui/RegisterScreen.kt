@@ -15,11 +15,13 @@ import com.example.ophelia_phamrsolone.R
 @Composable
 fun RegisterScreen(
     onBack: (String) -> Unit,
-    onRegister: (String, String, String, String, (String?) -> Unit) -> Unit,
+    /** name, phone, role (User | Owner), email, password, done(error) */
+    onRegister: (String, String, String, String, String, (String?) -> Unit) -> Unit,
     initialEmail: String = "",
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
+    var role by rememberSaveable { mutableStateOf("User") }
     var email by rememberSaveable { mutableStateOf(initialEmail) }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -32,16 +34,21 @@ fun RegisterScreen(
         focus.clearFocus()
         busy = true
         error = null
-        onRegister(name.trim(), phone.trim(), email.trim(), password) { message ->
+        onRegister(name.trim(), phone.trim(), role, email.trim(), password) { message ->
             busy = false
             error = message
         }
     }
 
     AuthPage("Đăng ký", busy, { onBack(email.trim()) },
-        "Đăng ký dành cho khách hàng đặt món. Dùng email để đăng nhập và số điện thoại để liên hệ giao hàng.",
+        "Người thuê tìm phòng và đặt lịch xem; chủ trọ đăng phòng và mở khung giờ cho xem. Dùng email để đăng nhập, số điện thoại để hai bên liên hệ khi lịch hẹn được xác nhận.",
         registration = true) {
-        Text("Tạo tài khoản khách hàng", style = MaterialTheme.typography.titleMedium)
+        Text("Tạo tài khoản RoomCy", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(role == "User", { role = "User" }, { Text("Tôi tìm phòng") }, Modifier.weight(1f), enabled = !busy)
+            FilterChip(role == "Owner", { role = "Owner" }, { Text("Tôi là chủ trọ") }, Modifier.weight(1f), enabled = !busy)
+        }
         Spacer(Modifier.height(8.dp))
         AuthField(name, { name = it; error = null }, "Họ và tên", R.drawable.ic_auth_user, KeyboardType.Text, !busy)
         AuthField(phone, { phone = it; error = null }, "Số điện thoại", R.drawable.ic_auth_phone, KeyboardType.Phone, !busy)
@@ -58,7 +65,7 @@ fun RegisterScreen(
 private fun RegisterPreview() {
     CrypterTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            RegisterScreen(onBack = {}, onRegister = { _, _, _, _, _ -> })
+            RegisterScreen(onBack = {}, onRegister = { _, _, _, _, _, _ -> })
         }
     }
 }

@@ -26,4 +26,16 @@ export class ImagesController {
         const url = await this.storage.uploadImage('food-images', `owner-${user.user_id}`, file);
         return { url };
     }
+
+    // Ảnh phòng trọ: chủ trọ upload, gửi url vào imageUrls của POST/PUT rooms
+    @ApiDoc('Chủ trọ upload ảnh phòng, trả url để gửi vào imageUrls', { res: { url: 'https://.../room-images/owner-1/abc.jpg' } })
+    @Roles('Owner')
+    @Post('custom/room')
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES } }))
+    @ApiConsumes('multipart/form-data')
+    @ApiBody(FILE_BODY)
+    async uploadRoom(@CurrentDbUser() user: User, @UploadedFile() file?: Express.Multer.File) {
+        const url = await this.storage.uploadImage('room-images', `owner-${user.user_id}`, file);
+        return { url };
+    }
 }

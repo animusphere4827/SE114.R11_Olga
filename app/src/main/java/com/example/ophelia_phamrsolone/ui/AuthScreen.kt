@@ -32,7 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 fun AuthScreen(
     onLogin: (String, String, (String?) -> Unit) -> Unit,
     onRegister: (String) -> Unit,
-    onBrowse: () -> Unit,
+    onBrowse: (() -> Unit)? = null,
     initialEmail: String = "",
 ) {
     var email by rememberSaveable { mutableStateOf(initialEmail) }
@@ -61,8 +61,8 @@ fun AuthScreen(
             TextButton(onClick = { onRegister(email.trim()) }, enabled = !busy, contentPadding = PaddingValues(0.dp)) {
                 Text("Đăng ký")
             }
-            TextButton(onClick = onBrowse, enabled = !busy, contentPadding = PaddingValues(0.dp)) {
-                Text("Xem thực đơn")
+            if (onBrowse != null) TextButton(onClick = onBrowse, enabled = !busy, contentPadding = PaddingValues(0.dp)) {
+                Text("Xem phòng")
             }
         }
     }
@@ -70,18 +70,18 @@ fun AuthScreen(
 
 @Composable
 internal fun AuthPage(
-    title: String, busy: Boolean, onBack: () -> Unit, help: String,
+    title: String, busy: Boolean, onBack: (() -> Unit)?, help: String,
     registration: Boolean = false, content: @Composable ColumnScope.() -> Unit,
 ) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    BackHandler { if (!busy) onBack() }
+    BackHandler(enabled = onBack != null) { if (!busy) onBack?.invoke() }
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface)) {
         val compact = maxHeight < 540.dp
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    IconButton(onClick = onBack, enabled = !busy) {
+                    if (onBack != null) IconButton(onClick = onBack, enabled = !busy) {
                         Icon(painterResource(R.drawable.ic_auth_back), "Quay lại",
                             tint = colors.primary, modifier = Modifier.size(28.dp))
                     }
@@ -121,8 +121,8 @@ private fun KryptchiLogo(compact: Boolean) {
             // Bỏ khoảng đệm an toàn của biểu tượng launcher khi hiển thị trong ứng dụng.
             Image(painterResource(R.drawable.ic_launcher_foreground), null,
                 Modifier.size(size).wrapContentSize(unbounded = true).size(size * 1.78f))
-            Image(painterResource(R.drawable.kryptchi_wordmark), "Kryptchi",
-                Modifier.width(if (compact) 74.dp else 132.dp).aspectRatio(1100f / 292f))
+            Text("RoomCy", style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary)
         }
     }
 }

@@ -30,7 +30,7 @@ public class OrderNotifier {
     private static final long INTERVAL_MS = 15_000;
     /** Mở app sau thời gian dài thì chỉ báo vài mục mới nhất, phần còn lại xem trong hộp thông báo. */
     private static final int MAX_SHOWN = 3;
-    private static final Pattern ORDER_ID = Pattern.compile("đơn[^\\d]*(\\d+)",
+    private static final Pattern ORDER_ID = Pattern.compile("Lịch hẹn #(\\d+)",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private final Context context;
@@ -89,9 +89,9 @@ public class OrderNotifier {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Thông báo đơn hàng Kryptchi",
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Thông báo lịch hẹn RoomCy",
                     NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("Cập nhật trạng thái đơn hàng");
+            channel.setDescription("Cập nhật lịch hẹn xem phòng");
             manager.createNotificationChannel(channel);
         }
 
@@ -101,7 +101,7 @@ public class OrderNotifier {
         Matcher order = ORDER_ID.matcher(content);
         if (order.find()) {
             intent.putExtra(EXTRA_ORDER_ID, order.group(1));
-            intent.putExtra(EXTRA_TARGET_SCREEN, "ORDER_DETAIL");
+            intent.putExtra(EXTRA_TARGET_SCREEN, "APPOINTMENT");
         } else {
             intent.putExtra(EXTRA_TARGET_SCREEN, "NOTIFICATIONS");
         }

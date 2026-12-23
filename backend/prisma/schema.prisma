@@ -1,6 +1,6 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   // Build Docker chay "prisma generate" truoc khi co tsconfig.json nen phai ghi ro CommonJS
   moduleFormat = "cjs"
 }
@@ -10,23 +10,28 @@ datasource db {
 }
 
 model User {
-  user_id              BigInt                 @id @default(autoincrement())
-  phone_number         String                 @unique @db.VarChar(20)
-  password_hash        String?  @db.VarChar(255)
-  full_name            String                 @db.VarChar(100)
-  role                 String                 @db.VarChar(20)
-  profile_image_url    String?
-  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  carts                carts[]
-  device_tokens        device_tokens[]
-  notifications        notifications[]
-  order_status_history order_status_history[]
-  ratings              ratings[]
-  restaurants          restaurants?
-  shipping_info        shipping_info[]
+  user_id                    BigInt                       @id @default(autoincrement())
+  phone_number               String                       @unique @db.VarChar(20)
+  password_hash              String?                      @db.VarChar(255)
+  full_name                  String                       @db.VarChar(100)
+  role                       String                       @db.VarChar(20)
+  profile_image_url          String?
+  createdAt                  DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  carts                      carts[]
+  device_tokens              device_tokens[]
+  notifications              notifications[]
+  order_status_history       order_status_history[]
+  ratings                    ratings[]
+  restaurants                restaurants?
+  shipping_info              shipping_info[]
   /// Uid cũ của Firebase Auth, không còn dùng; giữ lại để có thể quay về bản cũ.
-  firebase_uid         String?              @unique @db.VarChar(128)
-  supabase_uid         String?              @unique @db.Uuid
+  firebase_uid               String?                      @unique @db.VarChar(128)
+  supabase_uid               String?                      @unique @db.Uuid
+  houses                     houses[]
+  appointments               appointments[]
+  appointment_status_history appointment_status_history[]
+  favorites                  favorites[]
+  room_ratings               room_ratings[]
 
   @@map("users")
 }
@@ -152,6 +157,7 @@ model restaurants {
   food_items    food_items[]
   users         User            @relation(fields: [owner_user_id], references: [user_id], onUpdate: NoAction)
   shipping_info shipping_info[]
+
   @@index([latitude, longitude], map: "idx_restaurants_location")
 }
 
@@ -194,4 +200,147 @@ model shipping_info_details {
 
   @@unique([shipping_info_id, food_item_id])
   @@index([food_item_id], map: "idx_shipping_details_food")
+}
+
+// ===================== RoomCy: tìm phòng trọ, đặt lịch xem =====================
+// Vai trò chủ trọ dùng lại role 'Owner' trong bảng users.
+
+model room_types {
+  room_type_id BigInt  @id @default(autoincrement())
+  name         String  @unique @db.VarChar(50)
+  rooms        rooms[]
+}
+
+model houses {
+  house_id       BigInt   @id @default(autoincrement())
+  owner_id       BigInt
+  name           String   @db.VarChar(100)
+  /// Số nhà, hẻm: chỉ hiện cho khách khi lịch hẹn đã được xác nhận
+  address_detail String   @db.VarChar(200)
+  street         String   @db.VarChar(100)
+  ward           String   @db.VarChar(100)
+  district       String   @db.VarChar(100)
+  latitude       Float
+  longitude      Float
+  contact_phone  String   @db.VarChar(20)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  owner          User     @relation(fields: [owner_id], references: [user_id], onDelete: Cascade)
+  rooms          rooms[]
+
+  @@index([owner_id])
+  @@index([district])
+}
+
+model rooms {
+  room_id           BigInt          @id @default(autoincrement())
+  house_id          BigInt
+  room_type_id      BigInt
+  title             String          @db.VarChar(150)
+  description       String          @default("")
+  /// Giá thuê một tháng (VNĐ)
+  price             Int
+  area              Float
+  electricity_price Int             @default(0)
+  water_price       Int             @default(0)
+  max_people        Int             @default(1)
+  /// Tiện ích, cách nhau bởi dấu phẩy: "Máy lạnh,WC riêng,Gác"
+  amenities         String          @default("")
+  is_listed         Boolean         @default(true)
+  is_rented         Boolean         @default(false)
+  created_at        DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+  house             houses          @relation(fields: [house_id], references: [house_id], onDelete: Cascade)
+  room_type         room_types      @relation(fields: [room_type_id], references: [room_type_id])
+  images            room_images[]
+  slots             viewing_slots[]
+  appointments      appointments[]
+  favorites         favorites[]
+  ratings           room_ratings[]
+
+  @@index([house_id])
+  @@index([is_listed, is_rented, price])
+}
+
+model room_images {
+  image_id BigInt @id @default(autoincrement())
+  room_id  BigInt
+  url      String
+  position Int    @default(0)
+  room     rooms  @relation(fields: [room_id], references: [room_id], onDelete: Cascade)
+
+  @@index([room_id, position])
+}
+
+model viewing_slots {
+  slot_id      BigInt         @id @default(autoincrement())
+  room_id      BigInt
+  start_time   DateTime       @db.Timestamptz(6)
+  end_time     DateTime       @db.Timestamptz(6)
+  room         rooms          @relation(fields: [room_id], references: [room_id], onDelete: Cascade)
+  appointments appointments[]
+
+  @@unique([room_id, start_time])
+}
+
+/// Trạng thái: Pending, Confirmed, Completed, NoShow, Cancelled, Rejected, Expired
+model appointments {
+  appointment_id BigInt                       @id @default(autoincrement())
+  user_id        BigInt
+  room_id        BigInt
+  slot_id        BigInt
+  note           String                       @default("")
+  party_size     Int                          @default(1)
+  status         String                       @db.VarChar(20)
+  cancel_reason  String?
+  /// Mã gặp mặt 4 số, khách đưa cho chủ trọ khi đến xem
+  meet_code      String                       @db.Char(4)
+  reminded       Boolean                      @default(false)
+  created_at     DateTime                     @default(now()) @db.Timestamptz(6)
+  user           User                         @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  room           rooms                        @relation(fields: [room_id], references: [room_id], onDelete: Cascade)
+  slot           viewing_slots                @relation(fields: [slot_id], references: [slot_id], onDelete: Restrict)
+  history        appointment_status_history[]
+  rating         room_ratings?
+
+  @@index([user_id, status])
+  @@index([room_id, status])
+}
+
+model appointment_status_history {
+  history_id     BigInt       @id @default(autoincrement())
+  appointment_id BigInt
+  old_status     String?      @db.VarChar(20)
+  new_status     String       @db.VarChar(20)
+  changed_by     BigInt?
+  reason         String?
+  changed_at     DateTime     @default(now()) @db.Timestamptz(6)
+  appointment    appointments @relation(fields: [appointment_id], references: [appointment_id], onDelete: Cascade)
+  changer        User?        @relation(fields: [changed_by], references: [user_id], onDelete: SetNull)
+
+  @@index([appointment_id, changed_at])
+}
+
+model favorites {
+  user_id    BigInt
+  room_id    BigInt
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  user       User     @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  room       rooms    @relation(fields: [room_id], references: [room_id], onDelete: Cascade)
+
+  @@id([user_id, room_id])
+}
+
+model room_ratings {
+  rating_id      BigInt       @id @default(autoincrement())
+  appointment_id BigInt       @unique
+  room_id        BigInt
+  user_id        BigInt
+  stars          Int          @db.SmallInt
+  comment        String       @default("")
+  created_at     DateTime     @default(now()) @db.Timestamptz(6)
+  appointment    appointments @relation(fields: [appointment_id], references: [appointment_id], onDelete: Cascade)
+  room           rooms        @relation(fields: [room_id], references: [room_id], onDelete: Cascade)
+  user           User         @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([room_id])
 }

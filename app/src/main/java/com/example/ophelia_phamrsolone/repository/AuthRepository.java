@@ -55,10 +55,11 @@ public class AuthRepository {
         return "User".equalsIgnoreCase(role) || isOwnerRole(role);
     }
 
-    private AuthCallback sessionCallback(AuthCallback callback, boolean registering) {
+    /** requestedRole != null khi đang đăng ký: hồ sơ có sẵn mang vai trò khác thì không cho vào. */
+    private AuthCallback sessionCallback(AuthCallback callback, String requestedRole) {
         return new AuthCallback() {
             @Override public void onSuccess(UserInfoDto info) {
-                if (registering && isOwnerRole(info.role)) {
+                if (requestedRole != null && !requestedRole.equalsIgnoreCase(info.role)) {
                     onError("Email này đã có tài khoản. Vui lòng đăng nhập.");
                     return;
                 }
@@ -77,7 +78,7 @@ public class AuthRepository {
         String normalized = normalizeEmail(email);
         String invalid = validate(normalized, password);
         if (invalid != null) { callback.onError(invalid); return; }
-        signIn(normalized, password, callback, () -> fetchUserInfo(sessionCallback(callback, false)));
+        signIn(normalized, password, callback, () -> fetchUserInfo(sessionCallback(callback, null)));
     }
 
     /**
@@ -85,6 +86,12 @@ public class AuthRepository {
      * Nếu email đã có tài khoản Supabase nhưng chưa có hồ sơ (lần trước đăng ký dở) thì đăng nhập lại và tạo hồ sơ tiếp.
      */
     public void register(String email, String password, String name, String phone, AuthCallback callback) {
+        register(email, password, name, phone, "User", callback);
+    }
+
+    /** role: "User" (người thuê) hoặc "Owner" (chủ trọ). */
+    public void register(String email, String password, String name, String phone, String role, AuthCallback callback) {
+        if (!isKnownRole(role) || "Admin".equalsIgnoreCase(role)) { callback.onError("Vai trò không hợp lệ"); return; }
         String normalized = normalizeEmail(email);
         String invalid = validate(normalized, password);
         if (invalid != null) { callback.onError(invalid); return; }
@@ -92,7 +99,7 @@ public class AuthRepository {
         String phoneNumber = normalizePhoneNumber(phone);
         if (phoneNumber == null) { callback.onError("Nhập số điện thoại Việt Nam gồm 10 hoặc 11 chữ số, bắt đầu bằng 0 hoặc dùng +84."); return; }
 
-        Runnable createProfile = () -> createProfile(name.trim(), phoneNumber, sessionCallback(callback, true));
+        Runnable createProfile = () -> createProfile(name.trim(), phoneNumber, role, sessionCallback(callback, role));
         ApiClient.getInstance().getAuthApi().signUp(AuthRequestDto.credentials(normalized, password))
             .enqueue(new Callback<AuthSessionDto>() {
                 @Override public void onResponse(Call<AuthSessionDto> call, Response<AuthSessionDto> response) {
@@ -134,8 +141,8 @@ public class AuthRepository {
             });
     }
 
-    private void createProfile(String name, String phone, AuthCallback callback) {
-        ApiClient.getInstance().getUserApi().register(new RegisterUserRequestDto(name, phone))
+    private void createProfile(String name, String phone, String role, AuthCallback callback) {
+        ApiClient.getInstance().getUserApi().register(new RegisterUserRequestDto(name, phone, role))
             .enqueue(new Callback<UserInfoDto>() {
                 @Override public void onResponse(Call<UserInfoDto> call, Response<UserInfoDto> response) {
                     // Response đăng ký không có role, nên tải lại thông tin đầy đủ.

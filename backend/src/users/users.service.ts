@@ -47,17 +47,9 @@ export class UsersService {
     const taken = await this.prisma.user.findUnique({ where: { phone_number: phone } });
     if (taken) throw new ConflictException('Số điện thoại đã được đăng ký');
 
-    const user = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.user.create({
-        data: { supabase_uid: token.uid, phone_number: phone, full_name: name, role },
-      });
-      // Chủ quán cần có sẵn một quán để dùng các màn quản lý
-      if (role === 'Owner') {
-        await tx.restaurants.create({
-          data: { owner_user_id: created.user_id, name: `Quán của ${name}` },
-        });
-      }
-      return created;
+    // RoomCy: chủ trọ (role Owner) tự tạo nhà trọ sau khi đăng ký, không tạo sẵn quán như C-Food
+    const user = await this.prisma.user.create({
+      data: { supabase_uid: token.uid, phone_number: phone, full_name: name, role },
     });
 
     // Đúng tên trường RegisterResponse trong ApiService.kt
