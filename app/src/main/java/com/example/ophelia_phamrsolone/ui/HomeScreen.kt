@@ -20,11 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.ophelia_phamrsolone.R
 
-data class HomeFoodUi(
-    val id: String, val name: String, val restaurant: String, val price: String,
-    val rating: Float, val distance: Double?, val sold: Int, val imageUrl: String?,
-)
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
@@ -99,9 +94,9 @@ fun HomeScreen(
         }
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("Khám phá món ngon", style = MaterialTheme.typography.titleLarge)
+                Text("Thực đơn Kryptchi", style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Gần bạn", "Bán chạy", "Đánh giá cao").forEachIndexed { index, label ->
+                    listOf("Tất cả", "Bán chạy", "Đánh giá cao").forEachIndexed { index, label ->
                         FilterChip(selected = index == tab, onClick = { onTab(index) }, label = { Text(label) })
                     }
                 }
@@ -111,7 +106,7 @@ fun HomeScreen(
         if (!loading && error != null) item { Box(Modifier.padding(horizontal = 16.dp)) { CatalogMessage(error, "Thử lại", onRetry) } }
         if (!loading && error == null && foods.isEmpty()) item { Box(Modifier.padding(horizontal = 16.dp)) { CatalogMessage("Chưa có món phù hợp") } }
         items(foods, key = { it.id }) { food ->
-            Box(Modifier.padding(horizontal = 16.dp)) { FoodCard(food) { onFood(food.id) } }
+            Box(Modifier.padding(horizontal = 16.dp)) { FoodCard(food, signedIn) { onFood(food.id) } }
         }
         if (!loading && (page > 0 || hasNext)) item { PageControls(page, hasNext, onPage) }
     }
@@ -141,7 +136,7 @@ internal fun CatalogMessage(message: String, action: String? = null, onAction: (
 }
 
 @Composable
-internal fun FoodCard(food: HomeFoodUi, onClick: () -> Unit) {
+internal fun FoodCard(food: HomeFoodUi, signedIn: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     OutlinedCard(
         onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
@@ -150,21 +145,19 @@ internal fun FoodCard(food: HomeFoodUi, onClick: () -> Unit) {
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!food.imageUrl.isNullOrBlank()) {
-                FoodPhoto(0, food.imageUrl, food.name, Modifier.size(88.dp).clip(MaterialTheme.shapes.small))
+                FoodPhoto(food.imageUrl, food.name, Modifier.size(88.dp).clip(MaterialTheme.shapes.small))
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(food.name, style = MaterialTheme.typography.titleMedium)
-                if (food.restaurant.isNotBlank()) {
-                    Text(food.restaurant, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                }
                 val metadata = listOfNotNull(
                     food.rating.takeIf { it > 0 }?.let { "★ $it" },
-                    food.distance?.let { "$it km" },
                     food.sold.takeIf { it > 0 }?.let { "Đã bán $it" },
                 )
                 if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                if (food.price.isNotBlank()) Text(food.price, color = colors.primary, style = MaterialTheme.typography.titleMedium)
+                Text(food.priceLabel ?: if (signedIn) "Chưa có giá" else "Đăng nhập để xem giá",
+                    color = colors.primary, style = if (food.price != null) MaterialTheme.typography.titleMedium
+                        else MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -180,7 +173,7 @@ private fun HomePreview() {
     CrypterTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             HomeScreen(
-                address = "", foods = emptyList(), tab = 1, page = 0,
+                address = "", foods = emptyList(), tab = 0, page = 0,
                 loading = false, error = null, hasNext = false,
                 onTab = {}, onPage = {}, onRetry = {}, onSearch = {}, onFood = {},
                 onCart = {}, onAddress = {}, onAccount = {}, signedIn = false,

@@ -14,6 +14,7 @@ import com.example.ophelia_phamrsolone.R;
 import com.example.ophelia_phamrsolone.api.TokenManager;
 import com.example.ophelia_phamrsolone.api.dto.NotificationDto;
 import com.example.ophelia_phamrsolone.repository.NotificationRepository;
+import com.example.ophelia_phamrsolone.repository.ApiCalls.ResultCallback;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -54,7 +55,7 @@ public class OrderNotifier {
 
     private void poll() {
         int current = generation;
-        NotificationRepository.getInstance().getNotifications(new NotificationRepository.NotificationCallback<List<NotificationDto>>() {
+        NotificationRepository.getNotifications(new ResultCallback<List<NotificationDto>>() {
             @Override public void onSuccess(List<NotificationDto> list) {
                 if (current != generation) return;
                 showNew(list);

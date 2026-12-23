@@ -12,11 +12,8 @@ public class FoodNearbyDto {
     @SerializedName("rating")
     public RatingSummaryDto rating;
 
-    @SerializedName("distanceInKm")
-    public Double distanceInKm;
-
-    @SerializedName("distanceInTime")
-    public Integer distanceInTime;
+    @SerializedName("price")
+    public Double price;
 
     @SerializedName("imgUrl")
     public String imgUrl;

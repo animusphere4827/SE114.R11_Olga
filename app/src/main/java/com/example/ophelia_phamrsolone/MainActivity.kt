@@ -27,7 +27,7 @@ import com.example.ophelia_phamrsolone.api.dto.UserInfoDto
 import com.example.ophelia_phamrsolone.repository.AuthRepository
 import com.example.ophelia_phamrsolone.repository.AuthRepository.AuthCallback
 import com.example.ophelia_phamrsolone.repository.NotificationRepository
-import com.example.ophelia_phamrsolone.repository.NotificationRepository.NotificationCallback
+import com.example.ophelia_phamrsolone.repository.ApiCalls
 import com.example.ophelia_phamrsolone.service.OrderNotifier
 import com.example.ophelia_phamrsolone.ui.*
 import com.example.ophelia_phamrsolone.util.LocationHelper
@@ -222,27 +222,33 @@ class MainActivity : ComponentActivity() {
         if (resetHome || wasLandlord != landlord) reset(home())
     }
 
+    private var accountEmail = ""
+
+    private fun authCallback(done: (String?) -> Unit, welcome: String) = object : AuthCallback {
+        override fun onSuccess(info: UserInfoDto) { done(null); applyUser(info); toast(welcome) }
+        override fun onError(message: String?) { done(message ?: "Không thể xác thực tài khoản. Vui lòng thử lại.") }
+    }
+
     @Composable
     private fun AuthPage() {
         AuthScreen(
+            initialEmail = accountEmail,
             onLogin = { email, password, done ->
-                AuthRepository.getInstance().login(email, password, object : AuthCallback {
-                    override fun onSuccess(info: UserInfoDto) { done(); applyUser(info); toast("Xin chào ${info.name.orEmpty()}") }
-                    override fun onError(message: String?) { done(); toast(message) }
-                })
+                AuthRepository.getInstance().login(email, password, authCallback(done, "Đăng nhập thành công"))
             },
-            onRegister = { stack = listOf(Route(Screen.AUTH), Route(Screen.REGISTER)) },
+            onRegister = { accountEmail = it; stack = listOf(Route(Screen.AUTH), Route(Screen.REGISTER)) },
         )
     }
 
     @Composable
     private fun RegisterPage() {
-        RegisterScreen(onBack = ::back) { name, phone, role, email, password, done ->
-            AuthRepository.getInstance().register(email, password, name, role, phone, object : AuthCallback {
-                override fun onSuccess(info: UserInfoDto) { done(); applyUser(info); toast("Tạo tài khoản thành công") }
-                override fun onError(message: String?) { done(); toast(message) }
-            })
-        }
+        RegisterScreen(
+            initialEmail = accountEmail,
+            onBack = { accountEmail = it; back() },
+            onRegister = { name, phone, role, email, password, done ->
+                AuthRepository.getInstance().register(email, password, name, phone, role, authCallback(done, "Tạo tài khoản thành công"))
+            },
+        )
     }
 
     @Composable
@@ -271,7 +277,6 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun NotificationsPage() {
-        val inbox = NotificationRepository.getInstance()
         var entries by remember { mutableStateOf(emptyList<NotificationDto>()) }
         val read = remember { mutableStateListOf<Long>() }
         var loading by remember { mutableStateOf(false) }
@@ -279,9 +284,9 @@ class MainActivity : ComponentActivity() {
         fun refresh() {
             if (loading) return
             loading = true; error = null
-            inbox.getNotifications(object : NotificationCallback<MutableList<NotificationDto>> {
-                override fun onSuccess(list: MutableList<NotificationDto>) { entries = list; loading = false }
-                override fun onError(msg: String?) { error = msg ?: "Không thể tải thông báo"; loading = false }
+            NotificationRepository.getNotifications(object : ApiCalls.ResultCallback<List<NotificationDto>> {
+                override fun onSuccess(list: List<NotificationDto>) { entries = list; loading = false }
+                override fun onError(message: String?) { error = message ?: "Không thể tải thông báo"; loading = false }
             })
         }
         LaunchedEffect(Unit) { refresh() }
@@ -291,7 +296,13 @@ class MainActivity : ComponentActivity() {
             entries.forEach { n ->
                 val unread = n.isRead == false && n.id !in read
                 Card(onClick = {
-                    if (unread && n.id != null) { inbox.markAsRead(n.id, null); read.add(n.id) }
+                    if (unread && n.id != null) {
+                        NotificationRepository.markAsRead(n.id, object : ApiCalls.ActionCallback {
+                            override fun onSuccess() {}
+                            override fun onError(message: String?) {}
+                        })
+                        read.add(n.id)
+                    }
                     APPT_IN_TEXT.find(n.content.orEmpty())?.groupValues?.get(1)?.toLongOrNull()?.let { push(Route(Screen.APPT, it)) }
                 }, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {

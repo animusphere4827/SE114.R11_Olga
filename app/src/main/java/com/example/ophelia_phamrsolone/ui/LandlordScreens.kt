@@ -168,12 +168,12 @@ internal fun HouseFormScreen(
     val valid = listOf(name, detail, street, ward, district).all { it.isNotBlank() } && Regex("^0\\d{9,10}$").matches(phone.trim())
 
     ScreenColumn(if (house == null) "Thêm nhà trọ" else "Sửa nhà trọ", onBack) {
-        AccountField(name, { name = it }, "Tên nhà trọ")
-        AccountField(detail, { detail = it }, "Số nhà, hẻm (chỉ hiện cho khách đã được xác nhận)")
-        AccountField(street, { street = it }, "Tên đường")
-        AccountField(ward, { ward = it }, "Phường / xã")
-        AccountField(district, { district = it }, "Quận / huyện")
-        AccountField(phone, { phone = it }, "Số điện thoại liên hệ", KeyboardType.Phone)
+        FormField(name, { name = it }, "Tên nhà trọ")
+        FormField(detail, { detail = it }, "Số nhà, hẻm (chỉ hiện cho khách đã được xác nhận)")
+        FormField(street, { street = it }, "Tên đường")
+        FormField(ward, { ward = it }, "Phường / xã")
+        FormField(district, { district = it }, "Quận / huyện")
+        FormField(phone, { phone = it }, "Số điện thoại liên hệ", KeyboardType.Phone)
         SectionTitle("Vị trí trên bản đồ")
         Text("Chạm vào bản đồ hoặc kéo ghim để đặt vị trí nhà trọ.", style = MaterialTheme.typography.bodySmall)
         PickMap(lat, lng, Modifier.fillMaxWidth().height(260.dp)) { a, b -> lat = a; lng = b }
@@ -284,7 +284,7 @@ internal fun RoomFormScreen(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             types.forEach { t -> FilterChip(typeId == t.id, { typeId = t.id }, { Text(t.name) }) }
         }
-        AccountField(title, { title = it.take(150) }, "Tiêu đề, ví dụ: Phòng có gác 20m² gần ĐHQG")
+        FormField(title, { title = it.take(150) }, "Tiêu đề, ví dụ: Phòng có gác 20m² gần ĐHQG")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumField(price, { price = it }, "Giá thuê/tháng (đ)", Modifier.weight(1f))
             NumField(area, { area = it }, "Diện tích (m²)", Modifier.weight(1f))
@@ -305,7 +305,7 @@ internal fun RoomFormScreen(
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             images.forEachIndexed { i, url ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    FoodPhoto(0, url, "Ảnh ${i + 1}", Modifier.size(110.dp, 80.dp))
+                    FoodPhoto(url, "Ảnh ${i + 1}", Modifier.size(110.dp, 80.dp))
                     TextButton(onClick = { images.removeAt(i) }) { Text("Xóa") }
                 }
             }

@@ -65,7 +65,7 @@ internal fun RoomCard(r: RoomCardDto, onClick: () -> Unit, trailing: (@Composabl
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(96.dp)) {
-                FoodPhoto(0, r.coverUrl, r.title, Modifier.fillMaxSize())
+                FoodPhoto(r.coverUrl, r.title, Modifier.fillMaxSize())
                 if (r.coverUrl.isNullOrBlank()) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Box(contentAlignment = Alignment.Center) { Text("Chưa có ảnh", style = MaterialTheme.typography.labelSmall) }
                 }
@@ -111,6 +111,15 @@ internal fun LoadState(loading: Boolean, error: String?, onRetry: () -> Unit) {
         Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
         TextButton(onClick = onRetry) { Text("Thử lại") }
     }
+}
+
+@Composable
+internal fun FormField(
+    value: String, onChange: (String) -> Unit, label: String,
+    keyboardType: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+) {
+    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = true, label = { Text(label) },
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = keyboardType))
 }
 
 @Composable

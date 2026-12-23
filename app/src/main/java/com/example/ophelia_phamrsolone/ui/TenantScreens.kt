@@ -161,7 +161,7 @@ internal fun RoomDetailScreen(
         LoadState(loading, error, ::load)
         val r = room ?: return@ScreenColumn
         if (r.images.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            r.images.forEach { FoodPhoto(0, it, r.title, Modifier.size(260.dp, 180.dp)) }
+            r.images.forEach { FoodPhoto(it, r.title, Modifier.size(260.dp, 180.dp)) }
         }
         Text(r.title, style = MaterialTheme.typography.headlineSmall)
         Text("${vnd(r.price)}/tháng", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
@@ -322,7 +322,7 @@ internal fun AppointmentDetailScreen(
         }
         Card(onClick = { onOpenRoom(x.room.id) }, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FoodPhoto(0, x.room.coverUrl, x.room.title, Modifier.size(72.dp))
+                FoodPhoto(x.room.coverUrl, x.room.title, Modifier.size(72.dp))
                 Column {
                     Text(x.room.title, style = MaterialTheme.typography.titleMedium)
                     Text("${vnd(x.room.price)}/tháng")

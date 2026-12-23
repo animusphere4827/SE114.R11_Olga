@@ -7,11 +7,9 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 import java.util.concurrent.TimeUnit;
 
-/** Singleton Retrofit client, kết nối đến Azure Backend, tích hợp AuthInterceptor & ErrorInterceptor */
 public final class ApiClient {
 
     private static ApiClient instance;
-    private final Retrofit retrofit;
     private final FoodApiService foodApiService;
     private final CartApiService cartApiService;
     private final OrderApiService orderApiService;
@@ -23,7 +21,7 @@ public final class ApiClient {
     private ApiClient() {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
         logging.setLevel(BuildConfig.DEBUG
-                ? HttpLoggingInterceptor.Level.BODY
+                ? HttpLoggingInterceptor.Level.BASIC
                 : HttpLoggingInterceptor.Level.NONE);
 
         // Client riêng cho đăng nhập: không qua AuthInterceptor (tránh lặp khi làm mới token) và không ghi log token
@@ -47,7 +45,7 @@ public final class ApiClient {
                 .addInterceptor(logging)
                 .build();
 
-        retrofit = new Retrofit.Builder()
+        Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl(BuildConfig.API_BASE_URL)
                 .client(client)
                 .addConverterFactory(GsonConverterFactory.create())
@@ -78,7 +76,4 @@ public final class ApiClient {
     public PaymentApiService getPaymentApi() { return paymentApiService; }
     public AuthApiService getAuthApi()       { return authApiService; }
     public RoomCyApi getRoomCyApi()          { return roomCyApi; }
-
-    /** Giữ lại để tương thích ngược với code cũ */
-    public FoodApiService getService() { return foodApiService; }
 }

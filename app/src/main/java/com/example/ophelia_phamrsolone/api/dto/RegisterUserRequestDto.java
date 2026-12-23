@@ -6,15 +6,18 @@ public class RegisterUserRequestDto {
     @SerializedName("name")
     public String name;
 
+    /** "User" (người thuê) hoặc "Owner" (chủ trọ) */
     @SerializedName("role")
-    public String role; // "User" or "Owner"
+    public String role;
 
     @SerializedName("phoneNumber")
     public String phoneNumber;
 
-    public RegisterUserRequestDto() {}
+    public RegisterUserRequestDto(String name, String phoneNumber) {
+        this(name, phoneNumber, "User");
+    }
 
-    public RegisterUserRequestDto(String name, String role, String phoneNumber) {
+    public RegisterUserRequestDto(String name, String phoneNumber, String role) {
         this.name = name;
         this.role = role;
         this.phoneNumber = phoneNumber;
