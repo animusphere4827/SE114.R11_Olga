@@ -18,6 +18,7 @@ public final class ApiClient {
     private final UserApiService userApiService;
     private final PaymentApiService paymentApiService;
     private final AuthApiService authApiService;
+    private final RoomCyApi roomCyApi;
 
     private ApiClient() {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
@@ -57,6 +58,7 @@ public final class ApiClient {
         orderApiService   = retrofit.create(OrderApiService.class);
         userApiService    = retrofit.create(UserApiService.class);
         paymentApiService = retrofit.create(PaymentApiService.class);
+        roomCyApi         = retrofit.create(RoomCyApi.class);
     }
 
     public static synchronized ApiClient getInstance() {
@@ -75,6 +77,7 @@ public final class ApiClient {
     public UserApiService getUserApi()       { return userApiService; }
     public PaymentApiService getPaymentApi() { return paymentApiService; }
     public AuthApiService getAuthApi()       { return authApiService; }
+    public RoomCyApi getRoomCyApi()          { return roomCyApi; }
 
     /** Giữ lại để tương thích ngược với code cũ */
     public FoodApiService getService() { return foodApiService; }

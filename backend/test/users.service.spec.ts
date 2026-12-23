@@ -11,7 +11,7 @@ function setup() {
     restaurants: { create: jest.fn() },
   };
   const prisma = {
-    user: { findUnique: jest.fn().mockResolvedValue(null) },
+    user: { findUnique: jest.fn().mockResolvedValue(null), create: tx.user.create },
     $transaction: jest.fn().mockImplementation((fn: (t: typeof tx) => unknown) => fn(tx)),
     restaurants: { findUnique: jest.fn() },
   };
@@ -68,10 +68,13 @@ describe('UsersService.register', () => {
     expect(res).toEqual({ id: 9, phoneNumber: '0900000009', name: 'Lan', pfpUrl: null });
   });
 
-  it('đăng ký Owner: tạo sẵn 1 quán trong cùng transaction', async () => {
+  it('đăng ký Owner (chủ trọ RoomCy): chỉ tạo user, không tạo quán', async () => {
     const { svc, tx } = setup();
     await svc.register(token, null, { name: 'Binh', role: 'Owner' });
-    expect(tx.restaurants.create).toHaveBeenCalledWith({ data: { owner_user_id: 9n, name: 'Quán của Binh' } });
+    expect(tx.user.create).toHaveBeenCalledWith({
+      data: { supabase_uid: 'uid-new', phone_number: '0900000009', full_name: 'Binh', role: 'Owner' },
+    });
+    expect(tx.restaurants.create).not.toHaveBeenCalled();
   });
 });
 

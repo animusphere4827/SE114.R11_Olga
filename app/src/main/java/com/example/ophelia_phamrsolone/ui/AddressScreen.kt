@@ -21,6 +21,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 @Composable
 internal fun AddressScreen(
     address: String, latitude: Double, longitude: Double, html: String,
+    title: String = "Chọn địa chỉ",
+    presets: List<Triple<String, Double, Double>> = emptyList(),
+    confirmLabel: String = "Xác nhận địa chỉ",
     onBack: () -> Unit, onGps: () -> Unit, onSelect: (String?, Double, Double) -> Unit,
     onSearch: (String, (Address?) -> Unit) -> Unit, onConfirm: () -> Unit
 ) {
@@ -49,7 +52,7 @@ internal fun AddressScreen(
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ReturnButton("Quay lại", onBack)
-        Text("Chọn địa chỉ giao hàng", style = MaterialTheme.typography.headlineSmall)
+        Text(title, style = MaterialTheme.typography.headlineSmall)
         Row {
             OutlinedTextField(query, { query = it }, Modifier.weight(1f), singleLine = true, label = { Text("Tìm địa chỉ") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search() }))
@@ -80,11 +83,9 @@ internal fun AddressScreen(
         Text(address)
         Text(String.format(locale, "GPS %.4f°, %.4f°", latitude, longitude))
         TextButton(onClick = onGps) { Text("Dùng vị trí hiện tại") }
-        listOf(Triple("12 Nguyễn Văn Bảo, P.4, Gò Vấp, TP.HCM", 10.8222, 106.6875),
-            Triple("227 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM", 10.7626, 106.6823),
-            Triple("45 Phan Văn Trị, P.7, Gò Vấp, TP.HCM", 10.8285, 106.6890)).forEach { (label, lat, lng) ->
+        presets.forEach { (label, lat, lng) ->
             TextButton(onClick = { select(label, lat, lng) }) { Text(label) }
         }
-        Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) { Text("Xác nhận địa chỉ") }
+        Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) { Text(confirmLabel) }
     }
 }

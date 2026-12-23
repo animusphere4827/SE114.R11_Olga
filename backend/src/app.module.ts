@@ -17,6 +17,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { StorageModule } from './storage/storage.module';
 import { ImagesModule } from './images/images.module';
 import { PaymentsModule } from './payments/payments.module';
+import { RoomcyModule } from './roomcy/roomcy.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { PaymentsModule } from './payments/payments.module';
     ShippingInfoModule,
     NotificationsModule,
     PaymentsModule,
+    RoomcyModule,
   ],
   controllers: [HealthController],
   providers: [

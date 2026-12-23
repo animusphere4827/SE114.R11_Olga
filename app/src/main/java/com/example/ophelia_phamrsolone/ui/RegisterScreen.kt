@@ -34,8 +34,8 @@ fun RegisterScreen(
             AccountField(name, { name = it }, "Họ và tên", enabled = !submitting)
             Text("Loại tài khoản", style = MaterialTheme.typography.labelLarge)
             Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AccountRole("Khách hàng", role == "User", !submitting, Modifier.weight(1f)) { role = "User" }
-                AccountRole("Chủ quán", role == "Owner", !submitting, Modifier.weight(1f)) { role = "Owner" }
+                AccountRole("Người thuê", role == "User", !submitting, Modifier.weight(1f)) { role = "User" }
+                AccountRole("Chủ trọ", role == "Owner", !submitting, Modifier.weight(1f)) { role = "Owner" }
             }
             HorizontalDivider()
             AccountField(phone, { phone = it }, "Số điện thoại liên hệ", KeyboardType.Phone, !submitting)

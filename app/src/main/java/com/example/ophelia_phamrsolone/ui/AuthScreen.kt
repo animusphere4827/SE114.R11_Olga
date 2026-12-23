@@ -19,7 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 fun AuthScreen(
     onLogin: (email: String, password: String, onFinished: () -> Unit) -> Unit,
     onRegister: () -> Unit,
-    onBrowse: () -> Unit,
+    onBrowse: (() -> Unit)? = null,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -39,7 +39,7 @@ fun AuthScreen(
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = MaterialTheme.shapes.medium,
         ) { Text("Tạo tài khoản") }
-        TextButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth()) { Text("Tiếp tục xem món") }
+        if (onBrowse != null) TextButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth()) { Text("Xem phòng trước") }
     }
 }
 
@@ -62,7 +62,7 @@ internal fun AccountHeader(title: String, description: String) {
         color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
     ) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Kryptchi", style = MaterialTheme.typography.labelLarge)
+            Text("RoomCy", style = MaterialTheme.typography.labelLarge)
             Text(title, style = MaterialTheme.typography.headlineMedium)
             Text(description, style = MaterialTheme.typography.bodyMedium)
         }
