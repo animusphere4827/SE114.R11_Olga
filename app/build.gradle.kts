@@ -31,7 +31,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${configValue("API_BASE_URL_DEBUG", "https://backend-production-0284fe1d.up.railway.app/api/")}\""
+                "\"${configValue("API_BASE_URL_DEBUG", "https://se114r11olga-production.up.railway.app/api/")}\""
             )
         }
         release {
@@ -39,7 +39,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${configValue("API_BASE_URL_RELEASE", "https://backend-production-0284fe1d.up.railway.app/api/")}\""
+                "\"${configValue("API_BASE_URL_RELEASE", "https://se114r11olga-production.up.railway.app/api/")}\""
             )
         }
     }
