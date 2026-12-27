@@ -1,6 +1,6 @@
 import {
     BadGatewayException, BadRequestException, ConflictException,
-    ForbiddenException, Injectable, NotFoundException,
+    ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -49,6 +49,10 @@ export class ZaloPayService {
 
         const appId = this.config.get('ZALOPAY_APP_ID', { infer: true });
         const key1 = this.config.get('ZALOPAY_KEY1', { infer: true });
+        const callbackUrl = this.config.get('ZALOPAY_CALLBACK_URL', { infer: true });
+        if (!appId || !key1 || !callbackUrl) {
+            throw new ServiceUnavailableException('Thanh toán ZaloPay chưa được cấu hình');
+        }
         const appTransId = this.appTransId(order.shipping_info_id);
         const appTime = Date.now();
         const appUser = `user_${user.user_id}`;
@@ -76,7 +80,7 @@ export class ZaloPayService {
                 embed_data: embedData,
                 description: `Kryptchi - Thanh toan don hang #${order.shipping_info_id}`,
                 bank_code: '',
-                callback_url: this.config.get('ZALOPAY_CALLBACK_URL', { infer: true }),
+                callback_url: callbackUrl,
                 mac,
             }),
         }).catch(() => {
@@ -108,7 +112,7 @@ export class ZaloPayService {
     /** B11: ZaloPay gọi về khi khách trả xong. Luôn trả 200, kết quả nằm ở return_code. */
     async handleCallback(body: { data?: string; mac?: string }) {
         const key2 = this.config.get('ZALOPAY_KEY2', { infer: true });
-        if (!body?.data || !body.mac || !this.macEquals(this.hmac(key2, body.data), body.mac)) {
+        if (!key2 || !body?.data || !body.mac || !this.macEquals(this.hmac(key2, body.data), body.mac)) {
             return { return_code: -1, return_message: 'mac not equal' };
         }
         try {

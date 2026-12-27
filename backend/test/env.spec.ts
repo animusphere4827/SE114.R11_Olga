@@ -19,9 +19,15 @@ describe('validateEnv', () => {
     expect(env.ZALOPAY_ENDPOINT).toBe('https://sb-openapi.zalopay.vn/v2');
   });
 
-  it('báo lỗi khi thiếu key ZaloPay', () => {
-    const { ZALOPAY_KEY2: _omit, ...rest } = base;
-    expect(() => validateEnv(rest)).toThrow(/ZALOPAY_KEY2/);
+  it('không bắt buộc biến ZaloPay (RoomCy không dùng), chuỗi rỗng coi như không có', () => {
+    const { ZALOPAY_APP_ID: _a, ZALOPAY_KEY1: _k1, ZALOPAY_KEY2: _k2, ZALOPAY_CALLBACK_URL: _c, ...rest } = base;
+    const env = validateEnv({ ...rest, ZALOPAY_KEY2: '' });
+    expect(env.ZALOPAY_APP_ID).toBeUndefined();
+    expect(env.ZALOPAY_KEY2).toBeUndefined();
+  });
+
+  it('vẫn báo lỗi khi biến ZaloPay có giá trị sai', () => {
+    expect(() => validateEnv({ ...base, ZALOPAY_CALLBACK_URL: 'khong-phai-url' })).toThrow(/ZALOPAY_CALLBACK_URL/);
   });
 
   it('báo lỗi khi thiếu DATABASE_URL', () => {
