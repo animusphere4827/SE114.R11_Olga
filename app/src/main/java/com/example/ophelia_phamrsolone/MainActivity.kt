@@ -117,28 +117,51 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Một tab trên thanh điều hướng dưới cùng: màn hình đích, chữ hiển thị và icon. */
+    private data class NavTab(val screen: Screen, val label: String, val icon: Int)
+
+    /** Tab của chủ trọ: quản lý lịch hẹn và phòng của mình. */
+    private val landlordTabs = listOf(
+        NavTab(Screen.DASH, "Tổng quan", R.drawable.ic_nav_dashboard),
+        NavTab(Screen.APPTS, "Lịch hẹn", R.drawable.ic_nav_calendar),
+        NavTab(Screen.MY_ROOMS, "Phòng", R.drawable.ic_nav_home),
+        NavTab(Screen.NOTIFICATIONS, "Thông báo", R.drawable.ic_nav_notifications),
+        NavTab(Screen.PROFILE, "Tôi", R.drawable.ic_nav_person),
+    )
+
+    /** Tab của người thuê: tìm phòng, đặt lịch xem và lưu phòng yêu thích. */
+    private val tenantTabs = listOf(
+        NavTab(Screen.SEARCH, "Tìm phòng", R.drawable.ic_nav_search),
+        NavTab(Screen.APPTS, "Lịch hẹn", R.drawable.ic_nav_calendar),
+        NavTab(Screen.FAVORITES, "Đã lưu", R.drawable.ic_nav_favorite),
+        NavTab(Screen.NOTIFICATIONS, "Thông báo", R.drawable.ic_nav_notifications),
+        NavTab(Screen.PROFILE, "Tôi", R.drawable.ic_nav_person),
+    )
+
+    /**
+     * Thanh điều hướng dưới cùng, nền xanh lam của RoomCy.
+     * Tab đang mở: icon xanh trên ô trắng và hiện chữ. Tab khác: icon trắng mờ, ẩn chữ cho gọn.
+     */
     @Composable
     private fun BottomBar() {
-        val tabs = if (landlord) listOf(
-            Screen.DASH to "Tổng quan", Screen.APPTS to "Lịch hẹn", Screen.MY_ROOMS to "Phòng",
-            Screen.NOTIFICATIONS to "Thông báo", Screen.PROFILE to "Tôi",
-        ) else listOf(
-            Screen.SEARCH to "Tìm phòng", Screen.APPTS to "Lịch hẹn", Screen.FAVORITES to "Đã lưu",
-            Screen.NOTIFICATIONS to "Thông báo", Screen.PROFILE to "Tôi",
+        val tabs = if (landlord) landlordTabs else tenantTabs
+        val current = stack.first().screen   // màn hình gốc của tab đang mở
+        val colors = NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.onPrimary,
+            indicatorColor = MaterialTheme.colorScheme.onPrimary,
+            unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
+            unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
         )
-        val icons = mapOf(
-            Screen.DASH to android.R.drawable.ic_menu_view, Screen.SEARCH to android.R.drawable.ic_menu_search,
-            Screen.APPTS to android.R.drawable.ic_menu_agenda, Screen.MY_ROOMS to android.R.drawable.ic_menu_manage,
-            Screen.FAVORITES to android.R.drawable.btn_star_big_off, Screen.NOTIFICATIONS to android.R.drawable.ic_dialog_info,
-            Screen.PROFILE to android.R.drawable.ic_menu_myplaces,
-        )
-        val current = stack.first().screen
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, windowInsets = WindowInsets(0, 0, 0, 0)) {
-            tabs.forEach { (target, label) ->
+        NavigationBar(containerColor = MaterialTheme.colorScheme.primary, windowInsets = WindowInsets(0, 0, 0, 0)) {
+            tabs.forEach { tab ->
                 NavigationBarItem(
-                    selected = current == target, onClick = { reset(target) },
-                    icon = { Icon(androidx.compose.ui.res.painterResource(icons.getValue(target)), null, Modifier.size(24.dp)) },
-                    label = { Text(label) }, alwaysShowLabel = false,
+                    selected = current == tab.screen,
+                    onClick = { reset(tab.screen) },
+                    icon = { Icon(androidx.compose.ui.res.painterResource(tab.icon), contentDescription = tab.label, Modifier.size(24.dp)) },
+                    label = { Text(tab.label) },
+                    alwaysShowLabel = false,
+                    colors = colors,
                 )
             }
         }

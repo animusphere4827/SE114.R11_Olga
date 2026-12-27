@@ -9,30 +9,53 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/*
+ * Bảng màu RoomCy.
+ * Màu chủ đạo là xanh lam lấy đúng từ logo (#0148A0). Màu xanh ngọc của chữ "Cy" (#00A88A)
+ * chỉ dùng làm điểm nhấn phụ (tertiary), để toàn app vẫn giữ tông xanh lam là chính.
+ * Mọi màn hình đều lấy màu qua MaterialTheme.colorScheme, nên muốn đổi màu chỉ cần sửa ở file này.
+ */
+object RoomCyColors {
+    val Blue = Color(0xFF0148A0)        // xanh lam của logo: nút chính, thanh điều hướng
+    val BlueDark = Color(0xFF00326F)    // chữ đậm trên nền xanh nhạt
+    val BlueLight = Color(0xFFDCE7FA)   // nền ô được chọn, chip đang bật
+    val BlueTint = Color(0xFFF1F5FC)    // nền màn hình, hơi ánh xanh
+    val Teal = Color(0xFF00A88A)        // màu chữ "Cy", chỉ dùng làm điểm nhấn
+}
+
+/** Giao diện sáng (mặc định). */
 private val Day = lightColorScheme(
-    primary = Color(0xFF1452B7), onPrimary = Color.White,
-    primaryContainer = Color(0xFFDAE8FF), onPrimaryContainer = Color(0xFF0D326F),
-    secondary = Color(0xFF375678), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDFEAF7), onSecondaryContainer = Color(0xFF173552),
-    background = Color(0xFFF3F6FB), onBackground = Color(0xFF142239),
-    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF142239),
-    surfaceVariant = Color(0xFFE6EDF8), onSurfaceVariant = Color(0xFF475A73),
-    surfaceContainer = Color(0xFFEAF0FA), surfaceContainerLow = Color(0xFFFFFFFF),
-    outline = Color(0xFF63728B), outlineVariant = Color(0xFFCED9EA),
+    primary = RoomCyColors.Blue, onPrimary = Color.White,
+    primaryContainer = RoomCyColors.BlueLight, onPrimaryContainer = RoomCyColors.BlueDark,
+    secondary = Color(0xFF2F5B92), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE3ECF9), onSecondaryContainer = Color(0xFF12305A),
+    tertiary = RoomCyColors.Teal, onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD5F5EE), onTertiaryContainer = Color(0xFF00382D),
+    background = RoomCyColors.BlueTint, onBackground = Color(0xFF0F1E36),
+    surface = Color.White, onSurface = Color(0xFF0F1E36),
+    surfaceVariant = Color(0xFFE5ECF7), onSurfaceVariant = Color(0xFF46597A),
+    surfaceContainer = Color(0xFFEAF0FA), surfaceContainerLow = Color.White,
+    outline = Color(0xFF6A7C99), outlineVariant = Color(0xFFCCD8EB),
 )
+
+/** Giao diện tối: vẫn tông xanh lam nhưng sáng hơn để đọc rõ trên nền tối. */
 private val Night = darkColorScheme(
-    primary = Color(0xFFABC9FF), onPrimary = Color(0xFF092C63),
-    primaryContainer = Color(0xFF214778), onPrimaryContainer = Color(0xFFDAE8FF),
-    secondary = Color(0xFFB7CCE7), onSecondary = Color(0xFF20354C),
-    secondaryContainer = Color(0xFF304760), onSecondaryContainer = Color(0xFFDBE8F9),
-    background = Color(0xFF111927), onBackground = Color(0xFFEAF1FF),
-    surface = Color(0xFF192538), onSurface = Color(0xFFEAF1FF),
-    surfaceVariant = Color(0xFF2B3B53), onSurfaceVariant = Color(0xFFBECEE5),
-    surfaceContainer = Color(0xFF202E44), surfaceContainerLow = Color(0xFF192538),
-    outline = Color(0xFF9AAFCB), outlineVariant = Color(0xFF41536D),
+    primary = Color(0xFFA9C7FF), onPrimary = Color(0xFF002E66),
+    primaryContainer = Color(0xFF0B3F86), onPrimaryContainer = Color(0xFFDCE7FA),
+    secondary = Color(0xFFB4CAEB), onSecondary = Color(0xFF1C3354),
+    secondaryContainer = Color(0xFF2C4669), onSecondaryContainer = Color(0xFFDCE7FA),
+    tertiary = Color(0xFF5FDCC0), onTertiary = Color(0xFF00382D),
+    tertiaryContainer = Color(0xFF005142), onTertiaryContainer = Color(0xFFD5F5EE),
+    background = Color(0xFF0D1626), onBackground = Color(0xFFE8F0FF),
+    surface = Color(0xFF15223A), onSurface = Color(0xFFE8F0FF),
+    surfaceVariant = Color(0xFF283A57), onSurfaceVariant = Color(0xFFBCCCE6),
+    surfaceContainer = Color(0xFF1C2B46), surfaceContainerLow = Color(0xFF15223A),
+    outline = Color(0xFF94A9C9), outlineVariant = Color(0xFF3D5072),
 )
+
+/** Cỡ chữ hơi lớn hơn mặc định để dễ đọc trên điện thoại. */
 private val Base = Typography()
-private val CrypterTypography = Base.copy(
+private val RoomCyTypography = Base.copy(
     headlineLarge = Base.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
     headlineMedium = Base.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
     headlineSmall = Base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -42,11 +65,15 @@ private val CrypterTypography = Base.copy(
     labelLarge = Base.labelLarge.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
 )
 
+/**
+ * Theme dùng cho toàn app. Tên CrypterTheme được giữ lại để không phải sửa các chỗ đang gọi.
+ * Tự đổi sáng/tối theo cài đặt của điện thoại.
+ */
 @Composable
 internal fun CrypterTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) Night else Day,
-        typography = CrypterTypography,
+        typography = RoomCyTypography,
         shapes = Shapes(
             small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp),
             large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp),

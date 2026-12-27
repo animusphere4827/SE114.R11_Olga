@@ -98,7 +98,7 @@ internal fun AuthPage(
                 .padding(horizontal = 22.dp, vertical = if (compact) 6.dp else 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 if (!compact) {
-                    KryptchiLogo(registration)
+                    RoomCyLogo(registration)
                     Spacer(Modifier.height(if (compact || registration) 8.dp else 20.dp))
                 }
                 content()
@@ -113,17 +113,13 @@ internal fun AuthPage(
 }
 
 @Composable
-private fun KryptchiLogo(compact: Boolean) {
-    val size = if (compact) 48.dp else 98.dp
+private fun RoomCyLogo(compact: Boolean) {
+    val size = if (compact) 120.dp else 180.dp
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    Surface(color = if (dark) Color(0xFFFDF0DA) else Color.Transparent, shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(if (compact) 4.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Bỏ khoảng đệm an toàn của biểu tượng launcher khi hiển thị trong ứng dụng.
-            Image(painterResource(R.drawable.ic_launcher_foreground), null,
-                Modifier.size(size).wrapContentSize(unbounded = true).size(size * 1.78f))
-            Text("RoomCy", style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary)
-        }
+    // Logo RoomCy (ngôi nhà + chữ) có nền trong suốt; nền tối thì đặt trên khung trắng cho dễ đọc.
+    Surface(color = if (dark) Color.White else Color.Transparent, shape = RoundedCornerShape(24.dp)) {
+        Image(painterResource(R.drawable.roomcy_logo), contentDescription = "RoomCy",
+            modifier = Modifier.padding(if (compact) 6.dp else 12.dp).size(size))
     }
 }
 
