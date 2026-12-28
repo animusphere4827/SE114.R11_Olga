@@ -46,6 +46,7 @@ interface RoomCyApi {
     @PUT("rooms/{id}") suspend fun updateRoom(@Path("id") id: Long, @Body body: RoomBody): RoomDetailDto
     @POST("rooms/{id}/listed") suspend fun setListed(@Path("id") id: Long, @Body body: FlagBody): RoomDetailDto
     @POST("rooms/{id}/rented") suspend fun setRented(@Path("id") id: Long, @Body body: FlagBody): RoomDetailDto
+    @DELETE("rooms/{id}") suspend fun deleteRoom(@Path("id") id: Long): Map<String, Any>
     @GET("rooms/{id}/slots") suspend fun slots(@Path("id") id: Long): List<OwnerSlotDto>
     @POST("rooms/{id}/slots") suspend fun createSlots(@Path("id") id: Long, @Body body: SlotsBody): SlotsResultDto
     @DELETE("slots/{id}") suspend fun deleteSlot(@Path("id") id: Long): Map<String, Any>

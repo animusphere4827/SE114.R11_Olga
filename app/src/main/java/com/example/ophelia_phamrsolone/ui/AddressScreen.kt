@@ -1,12 +1,15 @@
 package com.example.ophelia_phamrsolone.ui
 
 import android.location.Address
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -50,7 +53,9 @@ internal fun AddressScreen(
             }
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Không đặt WebView trong cột cuộn: WebView lồng trong vùng cuộn của Compose vẽ sai (phủ trắng cả màn).
+    // Bản đồ chiếm phần còn trống giữa ô tìm kiếm và phần thông tin bên dưới.
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ReturnButton("Quay lại", onBack)
         Text(title, style = MaterialTheme.typography.headlineSmall)
         Row {
@@ -59,8 +64,10 @@ internal fun AddressScreen(
             TextButton(enabled = !searching, onClick = search) { Text("Tìm") }
         }
         if (error) Text("Không tìm thấy địa chỉ")
-        AndroidView(modifier = Modifier.fillMaxWidth().height(280.dp), factory = { context ->
+        AndroidView(modifier = Modifier.fillMaxWidth().weight(1f), factory = { context ->
             WebView(context).apply {
+                // Chiều cao MATCH_PARENT: để mặc định (wrap content) thì khung nhìn của trang cao 0 và bản đồ trắng
+                layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
                 map = this
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -70,10 +77,18 @@ internal fun AddressScreen(
                         view.post { if (active && lat in -90.0..90.0 && lng in -180.0..180.0) select(null, lat, lng) }
                     }
                 }, "AndroidMapBridge")
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, url: String?) { loaded = true }
+                // Ghi lỗi JavaScript của trang bản đồ ra logcat (thẻ RoomCyMap) để dễ tìm lỗi
+                webChromeClient = object : WebChromeClient() {
+                    override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                        Log.d("RoomCyMap", "${m.message()} (${m.sourceId()}:${m.lineNumber()})"); return true
+                    }
                 }
-                loadDataWithBaseURL("https://openstreetmap.org", html, "text/html", "UTF-8", null)
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        loaded = true
+                    }
+                }
+                loadDataWithBaseURL("https://roomcy.app", html, "text/html", "UTF-8", null)
             }
         })
         LaunchedEffect(loaded, latitude, longitude) {
@@ -82,9 +97,12 @@ internal fun AddressScreen(
         if (!loaded || searching) LinearProgressIndicator()
         Text(address)
         Text(String.format(locale, "GPS %.4f°, %.4f°", latitude, longitude))
-        TextButton(onClick = onGps) { Text("Dùng vị trí hiện tại") }
-        presets.forEach { (label, lat, lng) ->
-            TextButton(onClick = { select(label, lat, lng) }) { Text(label) }
+        // Vị trí hiện tại và các điểm gợi ý xếp thành một hàng cuộn ngang cho gọn
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AssistChip(onClick = onGps, label = { Text("Vị trí hiện tại") })
+            presets.forEach { (label, lat, lng) ->
+                AssistChip(onClick = { select(label, lat, lng) }, label = { Text(label) })
+            }
         }
         Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) { Text(confirmLabel) }
     }

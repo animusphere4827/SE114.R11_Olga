@@ -90,6 +90,13 @@ export class RoomsController {
     return this.rooms.setRented(user, id, parseBody(FlagSchema, body).value);
   }
 
+  @ApiDoc('UC15: xóa hẳn phòng chưa có lịch hẹn nào (đã có lịch hẹn → 409, dùng hạ tin)')
+  @Roles('Owner')
+  @Delete('rooms/:id')
+  deleteRoom(@CurrentDbUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.rooms.deleteRoom(user, id);
+  }
+
   @ApiDoc('UC13: nhà trọ của tôi')
   @Roles('Owner')
   @Get('my/houses')

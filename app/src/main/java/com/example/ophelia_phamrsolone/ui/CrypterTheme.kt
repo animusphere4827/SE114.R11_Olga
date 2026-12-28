@@ -11,15 +11,17 @@ import androidx.compose.ui.unit.sp
 
 /*
  * Bảng màu RoomCy.
- * Màu chủ đạo là xanh lam lấy đúng từ logo (#0148A0). Màu xanh ngọc của chữ "Cy" (#00A88A)
+ * Màu chủ đạo là xanh da trời (#1976D2), sáng hơn màu logo một chút cho giao diện nhẹ nhàng.
+ * Màu xanh đậm của logo (#0148A0) dành cho chữ đậm và logo. Màu xanh ngọc của chữ "Cy" (#00A88A)
  * chỉ dùng làm điểm nhấn phụ (tertiary), để toàn app vẫn giữ tông xanh lam là chính.
  * Mọi màn hình đều lấy màu qua MaterialTheme.colorScheme, nên muốn đổi màu chỉ cần sửa ở file này.
  */
 object RoomCyColors {
-    val Blue = Color(0xFF0148A0)        // xanh lam của logo: nút chính, thanh điều hướng
-    val BlueDark = Color(0xFF00326F)    // chữ đậm trên nền xanh nhạt
-    val BlueLight = Color(0xFFDCE7FA)   // nền ô được chọn, chip đang bật
-    val BlueTint = Color(0xFFF1F5FC)    // nền màn hình, hơi ánh xanh
+    val Blue = Color(0xFF1976D2)        // xanh da trời: nút chính, thanh điều hướng, giá phòng
+    val LogoBlue = Color(0xFF0148A0)    // xanh đậm đúng màu logo
+    val BlueDark = Color(0xFF0D3C73)    // chữ đậm trên nền xanh nhạt
+    val BlueLight = Color(0xFFDDEEFF)   // nền ô được chọn, chip đang bật
+    val BlueTint = Color(0xFFF4F9FF)    // nền màn hình, ánh xanh da trời rất nhạt
     val Teal = Color(0xFF00A88A)        // màu chữ "Cy", chỉ dùng làm điểm nhấn
 }
 
@@ -27,20 +29,23 @@ object RoomCyColors {
 private val Day = lightColorScheme(
     primary = RoomCyColors.Blue, onPrimary = Color.White,
     primaryContainer = RoomCyColors.BlueLight, onPrimaryContainer = RoomCyColors.BlueDark,
-    secondary = Color(0xFF2F5B92), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE3ECF9), onSecondaryContainer = Color(0xFF12305A),
+    secondary = Color(0xFF3A6FA8), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE6F1FD), onSecondaryContainer = Color(0xFF12305A),
     tertiary = RoomCyColors.Teal, onTertiary = Color.White,
     tertiaryContainer = Color(0xFFD5F5EE), onTertiaryContainer = Color(0xFF00382D),
     background = RoomCyColors.BlueTint, onBackground = Color(0xFF0F1E36),
     surface = Color.White, onSurface = Color(0xFF0F1E36),
-    surfaceVariant = Color(0xFFE5ECF7), onSurfaceVariant = Color(0xFF46597A),
-    surfaceContainer = Color(0xFFEAF0FA), surfaceContainerLow = Color.White,
-    outline = Color(0xFF6A7C99), outlineVariant = Color(0xFFCCD8EB),
+    surfaceVariant = Color(0xFFE6EFFA), onSurfaceVariant = Color(0xFF46597A),
+    // Nền của thẻ (Card), khung thông tin... Phải khai báo đủ, nếu không Material tự dùng màu tím mặc định.
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFEBF3FD), surfaceContainerHigh = Color(0xFFE4EEFB),
+    surfaceContainerHighest = Color(0xFFDCE9F9), surfaceTint = RoomCyColors.Blue,
+    outline = Color(0xFF6A7C99), outlineVariant = Color(0xFFD3E2F4),
 )
 
 /** Giao diện tối: vẫn tông xanh lam nhưng sáng hơn để đọc rõ trên nền tối. */
 private val Night = darkColorScheme(
-    primary = Color(0xFFA9C7FF), onPrimary = Color(0xFF002E66),
+    primary = Color(0xFF9CCBFF), onPrimary = Color(0xFF00315F),
     primaryContainer = Color(0xFF0B3F86), onPrimaryContainer = Color(0xFFDCE7FA),
     secondary = Color(0xFFB4CAEB), onSecondary = Color(0xFF1C3354),
     secondaryContainer = Color(0xFF2C4669), onSecondaryContainer = Color(0xFFDCE7FA),
@@ -49,7 +54,9 @@ private val Night = darkColorScheme(
     background = Color(0xFF0D1626), onBackground = Color(0xFFE8F0FF),
     surface = Color(0xFF15223A), onSurface = Color(0xFFE8F0FF),
     surfaceVariant = Color(0xFF283A57), onSurfaceVariant = Color(0xFFBCCCE6),
-    surfaceContainer = Color(0xFF1C2B46), surfaceContainerLow = Color(0xFF15223A),
+    surfaceContainerLowest = Color(0xFF0B1322), surfaceContainerLow = Color(0xFF15223A),
+    surfaceContainer = Color(0xFF1C2B46), surfaceContainerHigh = Color(0xFF233451),
+    surfaceContainerHighest = Color(0xFF2A3D5C), surfaceTint = Color(0xFFA9C7FF),
     outline = Color(0xFF94A9C9), outlineVariant = Color(0xFF3D5072),
 )
 

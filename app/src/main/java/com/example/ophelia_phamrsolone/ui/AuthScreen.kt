@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -59,7 +60,7 @@ fun AuthScreen(
         AuthSubmit("Đăng nhập", busy, ready, error, ::login)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { onRegister(email.trim()) }, enabled = !busy, contentPadding = PaddingValues(0.dp)) {
-                Text("Đăng ký")
+                Text("Chưa có tài khoản? Đăng ký")
             }
             if (onBrowse != null) TextButton(onClick = onBrowse, enabled = !busy, contentPadding = PaddingValues(0.dp)) {
                 Text("Xem phòng")
@@ -76,31 +77,40 @@ internal fun AuthPage(
     var showHelp by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     BackHandler(enabled = onBack != null) { if (!busy) onBack?.invoke() }
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface)) {
-        val compact = maxHeight < 540.dp
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    if (onBack != null) IconButton(onClick = onBack, enabled = !busy) {
-                        Icon(painterResource(R.drawable.ic_auth_back), "Quay lại",
-                            tint = colors.primary, modifier = Modifier.size(28.dp))
-                    }
+    // Bố cục giống trang chủ: dải màu xanh có logo ở trên, form nằm trong thẻ trắng nổi lên.
+    Column(Modifier.fillMaxSize().background(colors.background).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(HeaderBrush)
+                .padding(bottom = 56.dp),
+        ) {
+            // Hàng trên cùng: quay lại (nếu có) + trợ giúp, chữ trắng trên nền xanh
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) IconButton(onClick = onBack, enabled = !busy) {
+                    Icon(painterResource(R.drawable.ic_ui_back), "Quay lại", tint = Color.White, modifier = Modifier.size(24.dp))
                 }
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    TextButton(onClick = { showHelp = true }) {
-                        Text("Trợ giúp", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { showHelp = true }) { Text("Trợ giúp", color = Color.White) }
             }
-            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.65f))
-            Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = if (compact) 6.dp else 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!compact) {
-                    RoomCyLogo(registration)
-                    Spacer(Modifier.height(if (compact || registration) 8.dp else 20.dp))
-                }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                RoomCyBrand(onDark = true)
+                Text(
+                    if (registration) "Tạo tài khoản để đặt lịch xem phòng hoặc đăng phòng cho thuê"
+                    else "Chào mừng bạn quay lại. Đăng nhập để xem lịch hẹn và phòng đã lưu",
+                    style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f),
+                )
+            }
+        }
+        // Thẻ trắng chứa tiêu đề và form
+        Card(
+            Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.CenterHorizontally)
+                .padding(horizontal = 16.dp).offset(y = (-36).dp),
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(12.dp))
                 content()
             }
         }
@@ -112,16 +122,6 @@ internal fun AuthPage(
     }
 }
 
-@Composable
-private fun RoomCyLogo(compact: Boolean) {
-    val size = if (compact) 120.dp else 180.dp
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    // Logo RoomCy (ngôi nhà + chữ) có nền trong suốt; nền tối thì đặt trên khung trắng cho dễ đọc.
-    Surface(color = if (dark) Color.White else Color.Transparent, shape = RoundedCornerShape(24.dp)) {
-        Image(painterResource(R.drawable.roomcy_logo), contentDescription = "RoomCy",
-            modifier = Modifier.padding(if (compact) 6.dp else 12.dp).size(size))
-    }
-}
 
 @Composable
 internal fun AuthField(

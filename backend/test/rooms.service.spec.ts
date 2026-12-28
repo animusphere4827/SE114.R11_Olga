@@ -21,7 +21,7 @@ function room(id: bigint, lat: number, lng: number, over: Record<string, unknown
 
 function setup() {
   const prisma = {
-    rooms: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), update: jest.fn(), count: jest.fn().mockResolvedValue(1) },
+    rooms: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), update: jest.fn(), delete: jest.fn(), count: jest.fn().mockResolvedValue(1) },
     room_ratings: { groupBy: jest.fn().mockResolvedValue([]), aggregate: jest.fn().mockResolvedValue({ _avg: { stars: 4.25 }, _count: 4 }) },
     appointments: { count: jest.fn().mockResolvedValue(0) },
     favorites: { count: jest.fn().mockResolvedValue(0) },
@@ -109,5 +109,33 @@ describe('UC15 hạ tin / đã cho thuê', () => {
     await svc.setRented(LANDLORD, 1, false);
     expect(appointments.cancelActiveForRoom).not.toHaveBeenCalled();
     expect(await statusOf(svc.setListed(TENANT, 1, false))).toBe(403);
+  });
+});
+
+describe('UC15 xóa phòng', () => {
+  it('phòng chưa có lịch hẹn thì xóa hẳn', async () => {
+    const { svc, prisma } = setup();
+    prisma.rooms.findUnique.mockResolvedValue(room(1n, 10.87, 106.8));
+    prisma.appointments.count.mockResolvedValue(0);
+    expect(await svc.deleteRoom(LANDLORD, 1)).toEqual({ id: 1, deleted: true });
+    expect(prisma.appointments.count).toHaveBeenCalledWith({ where: { room_id: 1n } });
+    expect(prisma.rooms.delete).toHaveBeenCalledWith({ where: { room_id: 1n } });
+  });
+
+  it('phòng đã có lịch hẹn → 409, không xóa', async () => {
+    const { svc, prisma } = setup();
+    prisma.rooms.findUnique.mockResolvedValue(room(1n, 10.87, 106.8));
+    prisma.appointments.count.mockResolvedValue(3);
+    expect(await statusOf(svc.deleteRoom(LANDLORD, 1))).toBe(409);
+    expect(prisma.rooms.delete).not.toHaveBeenCalled();
+  });
+
+  it('không phải chủ phòng → 403; phòng không tồn tại → 404', async () => {
+    const { svc, prisma } = setup();
+    prisma.rooms.findUnique.mockResolvedValue(room(1n, 10.87, 106.8));
+    expect(await statusOf(svc.deleteRoom(TENANT, 1))).toBe(403);
+    prisma.rooms.findUnique.mockResolvedValue(null);
+    expect(await statusOf(svc.deleteRoom(LANDLORD, 9))).toBe(404);
+    expect(prisma.rooms.delete).not.toHaveBeenCalled();
   });
 });

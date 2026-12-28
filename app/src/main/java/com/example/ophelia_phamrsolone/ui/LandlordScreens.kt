@@ -104,6 +104,27 @@ internal fun MyRoomsScreen(
         }
     }
     LaunchedEffect(Unit) { load() }
+
+    // Xóa phòng: hỏi lại trước khi xóa vì không hoàn tác được. Phòng đã có lịch hẹn thì backend từ chối (409).
+    var deleting by remember { mutableStateOf<RoomCardDto?>(null) }
+    deleting?.let { r ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Xóa phòng \"${r.title}\"?") },
+            text = { Text("Phòng, ảnh và khung giờ của phòng sẽ bị xóa hẳn, không khôi phục được. Phòng đã có lịch hẹn thì không xóa được, hãy dùng Hạ tin.") },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        api { deleteRoom(r.id) }.onSuccess { toast("Đã xóa phòng"); load() }.onFailure { toast(it.message) }
+                        busy = false; deleting = null
+                    }
+                }) { Text("Xóa phòng", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Giữ lại") } },
+        )
+    }
+
     ScreenColumn("Nhà trọ và phòng") {
         LoadState(loading, error, ::load)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,6 +154,9 @@ internal fun MyRoomsScreen(
                                 }
                                 TextButton(enabled = !busy, onClick = { flag(r) { setRented(r.id, FlagBody(!r.isRented)) } }) {
                                     Text(if (r.isRented) "Trống lại" else "Đã cho thuê")
+                                }
+                                TextButton(enabled = !busy, onClick = { deleting = r }) {
+                                    Text("Xóa", color = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -203,6 +227,8 @@ internal fun PickMap(lat: Double, lng: Double, modifier: Modifier, onPick: (Doub
     DisposableEffect(Unit) { onDispose { view?.removeJavascriptInterface("AndroidMapBridge"); view?.destroy() } }
     AndroidView(modifier = modifier, factory = { ctx ->
         WebView(ctx).apply {
+                // Chiều cao MATCH_PARENT: để mặc định (wrap content) thì khung nhìn của trang cao 0 và bản đồ trắng
+                layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
             view = this
             settings.javaScriptEnabled = true
             val self = this
@@ -212,13 +238,13 @@ internal fun PickMap(lat: Double, lng: Double, modifier: Modifier, onPick: (Doub
                 }
             }, "AndroidMapBridge")
             webViewClient = object : WebViewClient() { override fun onPageFinished(v: WebView?, url: String?) { loaded = true } }
-            loadDataWithBaseURL("https://openstreetmap.org",
+            loadDataWithBaseURL("https://roomcy.app",
                 "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width, initial-scale=1.0'/>" +
                     "<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'/>" +
                     "<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>" +
-                    "<style>body{margin:0}#map{width:100%;height:100vh}</style></head><body><div id='map'></div><script>" +
-                    "var map=L.map('map').setView([${start.first},${start.second}],16);" +
-                    "L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);" +
+                    "<style>html,body{height:100%;margin:0;padding:0} #map{position:absolute;top:0;right:0;bottom:0;left:0}</style></head><body><div id='map'></div><script>" +
+                    "var map=L.map('map').setView([${start.first},${start.second}],16);window.addEventListener('resize',function(){map.invalidateSize()});" +
+                    "L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);" +
                     "var m=L.marker([${start.first},${start.second}],{draggable:true}).addTo(map);" +
                     "function send(p){AndroidMapBridge.onLocationSelected(p.lat,p.lng)}" +
                     "m.on('dragend',function(){send(m.getLatLng())});" +

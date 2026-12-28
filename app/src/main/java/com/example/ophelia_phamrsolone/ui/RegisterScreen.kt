@@ -40,11 +40,12 @@ fun RegisterScreen(
         }
     }
 
-    AuthPage("Đăng ký", busy, { onBack(email.trim()) },
+    AuthPage("Tạo tài khoản", busy, { onBack(email.trim()) },
         "Người thuê tìm phòng và đặt lịch xem; chủ trọ đăng phòng và mở khung giờ cho xem. Dùng email để đăng nhập, số điện thoại để hai bên liên hệ khi lịch hẹn được xác nhận.",
         registration = true) {
-        Text("Tạo tài khoản RoomCy", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
+        // Chọn vai trò trước: quyết định các tab người dùng thấy sau khi đăng nhập
+        Text("Bạn là", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(role == "User", { role = "User" }, { Text("Tôi tìm phòng") }, Modifier.weight(1f), enabled = !busy)
             FilterChip(role == "Owner", { role = "Owner" }, { Text("Tôi là chủ trọ") }, Modifier.weight(1f), enabled = !busy)
@@ -53,8 +54,6 @@ fun RegisterScreen(
         AuthField(name, { name = it; error = null }, "Họ và tên", R.drawable.ic_auth_user, KeyboardType.Text, !busy)
         AuthField(phone, { phone = it; error = null }, "Số điện thoại", R.drawable.ic_auth_phone, KeyboardType.Phone, !busy)
         Credentials(email, { email = it; error = null }, password, { password = it; error = null }, busy, ::submit)
-        Text("Mật khẩu từ 6 đến 72 ký tự", Modifier.fillMaxWidth().padding(top = 8.dp),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         AuthSubmit("Tạo tài khoản", busy, ready, error, ::submit)
         TextButton(onClick = { onBack(email.trim()) }, enabled = !busy) { Text("Đã có tài khoản? Đăng nhập") }
     }

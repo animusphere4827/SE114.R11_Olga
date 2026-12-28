@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { User } from '../generated/prisma/client';
 import { qInt, toLocalDateTime, toNum } from '../common/serialize';
 import { PrismaService } from '../prisma/prisma.service';
@@ -285,6 +285,21 @@ export class RoomsService {
     await this.prisma.rooms.update({ where: { room_id: room.room_id }, data: { is_rented: rented } });
     const cancelled = rented ? await this.appointments.cancelActiveForRoom(room.room_id, owner.user_id, 'Phòng đã cho thuê') : 0;
     return { ...(await this.detail(owner, id)), cancelledAppointments: cancelled };
+  }
+
+  /**
+   * Xóa hẳn một phòng (kèm ảnh, khung giờ, lượt lưu).
+   * Chỉ xóa được khi phòng chưa từng có lịch hẹn: lịch hẹn và đánh giá là lịch sử uy tín của chủ trọ,
+   * xóa phòng sẽ xóa luôn chúng. Phòng đã có lịch hẹn thì dùng "Hạ tin" hoặc "Đã cho thuê".
+   */
+  async deleteRoom(owner: User, id: number) {
+    const room = await this.ownedRoom(owner, id);
+    const used = await this.prisma.appointments.count({ where: { room_id: room.room_id } });
+    if (used > 0) {
+      throw new ConflictException('Phòng đã có lịch hẹn nên không xóa được, để giữ lịch sử và đánh giá. Hãy dùng "Hạ tin".');
+    }
+    await this.prisma.rooms.delete({ where: { room_id: room.room_id } });
+    return { id, deleted: true };
   }
 
   // ------------------------------------------------------------------ nội bộ

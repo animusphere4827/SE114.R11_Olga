@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.ophelia_phamrsolone.api.ErrorInterceptor
 import com.example.ophelia_phamrsolone.api.HouseDto
@@ -107,13 +108,24 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App() {
         BackHandler(enabled = stack.size > 1) { back() }
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        val showBar = signedIn && route.screen != Screen.AUTH && route.screen != Screen.REGISTER
+        // Chỉ chừa khoảng cho thanh trạng thái phía trên. Phía dưới để thanh điều hướng kéo nền xanh sát mép màn hình;
+        // khi không có thanh điều hướng thì nội dung tự chừa chỗ cho vạch vuốt của hệ thống.
+        Column(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .imePadding()
+        ) {
+            Box(
+                Modifier.weight(1f).fillMaxWidth()
+                    .then(if (showBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars)),
+                contentAlignment = Alignment.TopCenter,
+            ) {
                 Surface(Modifier.widthIn(max = 760.dp).fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     key(stack.size, route) { Page(route) }
                 }
             }
-            if (signedIn && route.screen != Screen.AUTH && route.screen != Screen.REGISTER) BottomBar()
+            if (showBar) BottomBar()
         }
     }
 
@@ -153,7 +165,8 @@ class MainActivity : ComponentActivity() {
             unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
             unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
         )
-        NavigationBar(containerColor = MaterialTheme.colorScheme.primary, windowInsets = WindowInsets(0, 0, 0, 0)) {
+        // windowInsets = navigationBars: nền xanh phủ xuống tận đáy, icon vẫn nằm trên vạch vuốt của hệ thống
+        NavigationBar(containerColor = MaterialTheme.colorScheme.primary, windowInsets = WindowInsets.navigationBars) {
             tabs.forEach { tab ->
                 NavigationBarItem(
                     selected = current == tab.screen,
@@ -181,9 +194,9 @@ class MainActivity : ComponentActivity() {
                 onBooked = { reset(Screen.APPTS); push(Route(Screen.APPT, it)) },
                 onEdit = { push(Route(Screen.ROOM_FORM, it)) }, onSlots = { push(Route(Screen.SLOTS, it)) }, toast = ::toast,
             )
-            Screen.APPTS -> AppointmentsScreen(landlord, r.status) { push(Route(Screen.APPT, it)) }
+            Screen.APPTS -> AppointmentsScreen(landlord, r.status, onFindRoom = { reset(Screen.SEARCH) }) { push(Route(Screen.APPT, it)) }
             Screen.APPT -> AppointmentDetailScreen(r.id!!, landlord, onBack = ::back, onOpenRoom = { push(Route(Screen.ROOM, it)) }, toast = ::toast)
-            Screen.FAVORITES -> FavoritesScreen(onOpen = { push(Route(Screen.ROOM, it)) }, toast = ::toast)
+            Screen.FAVORITES -> FavoritesScreen(onOpen = { push(Route(Screen.ROOM, it)) }, toast = ::toast, onFindRoom = { reset(Screen.SEARCH) })
             Screen.NOTIFICATIONS -> NotificationsPage()
             Screen.PROFILE -> ProfilePage()
             Screen.PICK_POINT -> PickPointPage()
@@ -277,23 +290,61 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun ProfilePage() {
         val session = TokenManager.getInstance()
-        ScreenColumn("Tài khoản") {
-            AccountSummary(userName.ifBlank { session.userName.orEmpty() }, session.userPhone.orEmpty(), if (landlord) "Owner" else "User")
-            if (landlord) {
-                OutlinedButton(onClick = { reset(Screen.MY_ROOMS) }, modifier = Modifier.fillMaxWidth()) { Text("Nhà trọ và phòng") }
-                OutlinedButton(onClick = { reset(Screen.APPTS) }, modifier = Modifier.fillMaxWidth()) { Text("Lịch hẹn của khách") }
-            } else {
-                OutlinedButton(onClick = { reset(Screen.APPTS) }, modifier = Modifier.fillMaxWidth()) { Text("Lịch hẹn của tôi") }
-                OutlinedButton(onClick = { reset(Screen.FAVORITES) }, modifier = Modifier.fillMaxWidth()) { Text("Phòng đã lưu") }
-            }
-            Button(onClick = {
-                AuthRepository.getInstance().logout {
-                    updateSession(false)
-                    toast("Đã đăng xuất")
-                    reset(Screen.AUTH)
+        val name = userName.ifBlank { session.userName.orEmpty() }.ifBlank { "Người dùng RoomCy" }
+        var askLogout by remember { mutableStateOf(false) }
+        ScreenColumn(
+            "Tài khoản",
+            // Đầu trang: ảnh đại diện chữ cái đầu + tên + vai trò + số điện thoại
+            header = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    InitialAvatar(name)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(name, style = MaterialTheme.typography.titleLarge, color = Color.White)
+                        Text((if (landlord) "Chủ trọ" else "Người thuê") + session.userPhone?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
+                    }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Đăng xuất") }
+            },
+        ) {
+            SectionCard(if (landlord) "Quản lý cho thuê" else "Hoạt động của tôi") {
+                if (landlord) {
+                    MenuRow(R.drawable.ic_nav_dashboard, "Tổng quan", "Lịch chờ xác nhận và lịch hôm nay") { reset(Screen.DASH) }
+                    MenuRow(R.drawable.ic_nav_home, "Nhà trọ và phòng", "Đăng phòng, sửa thông tin, mở khung giờ") { reset(Screen.MY_ROOMS) }
+                    MenuRow(R.drawable.ic_nav_calendar, "Lịch hẹn của khách", "Xác nhận hoặc từ chối lịch xem") { reset(Screen.APPTS) }
+                } else {
+                    MenuRow(R.drawable.ic_nav_calendar, "Lịch hẹn của tôi", "Các buổi xem phòng đã đặt") { reset(Screen.APPTS) }
+                    MenuRow(R.drawable.ic_nav_favorite, "Phòng đã lưu", "Phòng bạn muốn xem lại") { reset(Screen.FAVORITES) }
+                    MenuRow(R.drawable.ic_nav_search, "Tìm phòng", "Tìm theo khu vực, giá, loại phòng") { reset(Screen.SEARCH) }
+                }
+                MenuRow(R.drawable.ic_nav_notifications, "Thông báo", "Cập nhật về lịch hẹn") { reset(Screen.NOTIFICATIONS) }
+            }
+            SectionCard("Cách RoomCy hoạt động") {
+                Text(
+                    if (landlord) "1. Đăng phòng và mở khung giờ cho xem.\n2. Xác nhận lịch khách đặt.\n3. Khi gặp khách, nhập mã 4 số khách đưa để hoàn tất buổi xem."
+                    else "1. Tìm phòng và chọn khung giờ trống.\n2. Chờ chủ trọ xác nhận, khi đó số nhà và số điện thoại sẽ hiện ra.\n3. Đến xem và đưa mã gặp mặt 4 số cho chủ trọ.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            OutlinedButton(onClick = { askLogout = true }, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Đăng xuất") }
         }
+        // Hỏi lại trước khi đăng xuất, tránh bấm nhầm
+        if (askLogout) AlertDialog(
+            onDismissRequest = { askLogout = false },
+            title = { Text("Đăng xuất khỏi RoomCy?") },
+            text = { Text("Bạn sẽ cần nhập lại email và mật khẩu để đăng nhập.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    askLogout = false
+                    AuthRepository.getInstance().logout {
+                        updateSession(false)
+                        toast("Đã đăng xuất")
+                        reset(Screen.AUTH)
+                    }
+                }) { Text("Đăng xuất") }
+            },
+            dismissButton = { TextButton(onClick = { askLogout = false }) { Text("Ở lại") } },
+        )
     }
 
     // ─────────────────────────────────────────── UC03: thông báo
@@ -313,12 +364,18 @@ class MainActivity : ComponentActivity() {
             })
         }
         LaunchedEffect(Unit) { refresh() }
-        ScreenColumn("Thông báo") {
-            LoadState(loading, error, ::refresh)
-            if (!loading && error == null && entries.isEmpty()) Text("Bạn chưa có thông báo")
+        val unreadCount = entries.count { it.isRead == false && it.id !in read }
+        ScreenColumn("Thông báo", subtitle = if (unreadCount > 0) "Bạn có $unreadCount thông báo chưa đọc" else "Cập nhật mới nhất về lịch hẹn của bạn") {
+            when {
+                loading && entries.isEmpty() -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                error != null -> ErrorState(error ?: "", ::refresh)
+                entries.isEmpty() -> EmptyState(R.drawable.ic_nav_notifications, "Chưa có thông báo",
+                    "Khi lịch hẹn được xác nhận, từ chối hay sắp đến giờ, bạn sẽ nhận thông báo ở đây.")
+            }
             entries.forEach { n ->
                 val unread = n.isRead == false && n.id !in read
-                Card(onClick = {
+                // Chưa đọc: nền xanh nhạt + chữ đậm. Đã đọc: nền trắng.
+                OutlinedCard(onClick = {
                     if (unread && n.id != null) {
                         NotificationRepository.markAsRead(n.id, object : ApiCalls.ActionCallback {
                             override fun onSuccess() {}
@@ -327,11 +384,21 @@ class MainActivity : ComponentActivity() {
                         read.add(n.id)
                     }
                     APPT_IN_TEXT.find(n.content.orEmpty())?.groupValues?.get(1)?.toLongOrNull()?.let { push(Route(Screen.APPT, it)) }
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text((if (unread) "● " else "") + (n.title ?: "Thông báo"), style = MaterialTheme.typography.titleMedium)
-                        Text(n.content.orEmpty().replace(APPT_IN_TEXT, "").trimEnd(' ', '(', ')'))
-                        Text(n.dateTime.orEmpty().replace("T", " ").take(16), style = MaterialTheme.typography.bodySmall)
+                }, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.outlinedCardColors(containerColor = if (unread) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            UiIcon(R.drawable.ic_nav_notifications, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(n.title ?: "Thông báo", style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (unread) androidx.compose.ui.text.font.FontWeight.Bold else null)
+                            Text(n.content.orEmpty().replace(APPT_IN_TEXT, "").trimEnd(' ', '(', ')'), style = MaterialTheme.typography.bodyMedium)
+                            Text(n.dateTime.orEmpty().replace("T", " ").take(16), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -433,10 +500,10 @@ class MainActivity : ComponentActivity() {
         + "<meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'/>"
         + "<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'/>"
         + "<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>"
-        + "<style>body{margin:0;padding:0} #map{width:100%;height:100vh}</style>"
+        + "<style>html,body{height:100%;margin:0;padding:0} #map{position:absolute;top:0;right:0;bottom:0;left:0}</style>"
         + "</head><body><div id='map'></div><script>"
-        + "var map = L.map('map').setView([$lat, $lng], 15);"
-        + "L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19}).addTo(map);"
+        + "var map = L.map('map').setView([$lat, $lng], 15);window.addEventListener('resize',function(){map.invalidateSize()});"
+        + "L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);"
         + "var marker = L.marker([$lat, $lng], {draggable: true}).addTo(map);"
         + "marker.on('dragend', function(){ var p = marker.getLatLng(); AndroidMapBridge.onLocationSelected(p.lat, p.lng); });"
         + "map.on('click', function(e){ marker.setLatLng(e.latlng); AndroidMapBridge.onLocationSelected(e.latlng.lat, e.latlng.lng); });"
