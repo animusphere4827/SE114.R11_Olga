@@ -4,7 +4,7 @@ import type { User } from '../generated/prisma/client';
 import { CurrentDbUser } from '../auth/current-db-user.decorator';
 import { Roles } from '../auth/roles.guard';
 import { ApiDoc } from '../common/api-docs';
-import { parseBody } from '../fooditems/food-item.dto';
+import { parseBody } from '../common/parse-body';
 import { AppointmentsService } from './appointments.service';
 import { BookSchema, CodeSchema, RatingSchema, ReasonSchema, SlotsSchema } from './roomcy.dto';
 

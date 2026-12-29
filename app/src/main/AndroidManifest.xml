@@ -10,17 +10,6 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- F16: Khai báo để kiểm tra và gọi ứng dụng ZaloPay Sandbox -->
-    <queries>
-        <package android:name="com.vng.zalopay" />
-        <package android:name="com.vng.zalopay.sb" />
-        <package android:name="com.zing.zalo" />
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="zalopay" />
-        </intent>
-    </queries>
-
     <!--
         allowBackup=false: không cho Android sao lưu dữ liệu app (token, cache) lên cloud/thiết bị khác.
         networkSecurityConfig: bản release chặn HTTP thường; bản debug được ghi đè ở src/debug.
@@ -45,14 +34,6 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
-            <!-- F16: Deep link callback nhận kết quả thanh toán từ ZaloPay SDK -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="demozpdk" />
             </intent-filter>
         </activity>
     </application>

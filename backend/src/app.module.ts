@@ -9,14 +9,9 @@ import { validateEnv } from './config/env';
 import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
-import { FoodItemsModule } from './fooditems/fooditems.module';
-import { CartModule } from './cart/cart.module';
-import { ShippingInfoModule } from './shippinginfo/shippinginfo.module';
 import { NotificationsModule } from './notifications/notifications.module';
-import { CategoriesModule } from './categories/categories.module';
 import { StorageModule } from './storage/storage.module';
 import { ImagesModule } from './images/images.module';
-import { PaymentsModule } from './payments/payments.module';
 import { RoomcyModule } from './roomcy/roomcy.module';
 
 @Module({
@@ -25,14 +20,9 @@ import { RoomcyModule } from './roomcy/roomcy.module';
     PrismaModule,
     AuthModule,
     UsersModule,
-    FoodItemsModule,
-    CategoriesModule,
     StorageModule,
     ImagesModule,
-    CartModule,
-    ShippingInfoModule,
     NotificationsModule,
-    PaymentsModule,
     RoomcyModule,
   ],
   controllers: [HealthController],

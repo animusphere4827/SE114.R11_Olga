@@ -8,4 +8,4 @@ sdk.dir=C\:\\Users\\<ten_ban>\\AppData\\Local\\Android\\Sdk
 API_BASE_URL_DEBUG=http://10.0.2.2:3000/api/
 
 # URL back-end cho bản release (bắt buộc HTTPS)
-API_BASE_URL_RELEASE=https://<ten-app>.azurewebsites.net/api/
+API_BASE_URL_RELEASE=https://se114r11olga-production.up.railway.app/api/

@@ -15,18 +15,6 @@ const FILE_BODY = { schema: { type: 'object', properties: { file: { type: 'strin
 export class ImagesController {
     constructor(private readonly storage: StorageService) { }
 
-    // Ảnh món: Owner upload, lấy url gửi vào cldnrUrl của POST/PUT fooditems
-    @ApiDoc('Owner upload ảnh món, trả url để gửi vào cldnrUrl', { res: { url: 'https://.../food-images/owner-1/abc.jpg' } })
-    @Roles('Owner')
-    @Post('custom/food')
-    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES } }))
-    @ApiConsumes('multipart/form-data')
-    @ApiBody(FILE_BODY)
-    async uploadFood(@CurrentDbUser() user: User, @UploadedFile() file?: Express.Multer.File) {
-        const url = await this.storage.uploadImage('food-images', `owner-${user.user_id}`, file);
-        return { url };
-    }
-
     // Ảnh phòng trọ: chủ trọ upload, gửi url vào imageUrls của POST/PUT rooms
     @ApiDoc('Chủ trọ upload ảnh phòng, trả url để gửi vào imageUrls', { res: { url: 'https://.../room-images/owner-1/abc.jpg' } })
     @Roles('Owner')

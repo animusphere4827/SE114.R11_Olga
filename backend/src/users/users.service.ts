@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import type { User } from '../generated/prisma/client';
 import { normalizePhone } from '../auth/phone';
@@ -59,11 +58,5 @@ export class UsersService {
       name: user.full_name,
       pfpUrl: user.profile_image_url,
     };
-  }
-
-  async ownedRestaurant(user: User) {
-    const r = await this.prisma.restaurants.findUnique({ where: { owner_user_id: user.user_id } });
-    if (!r) throw new NotFoundException('Chưa có nhà hàng');
-    return { restaurantId: toNum(r.restaurant_id) };
   }
 }

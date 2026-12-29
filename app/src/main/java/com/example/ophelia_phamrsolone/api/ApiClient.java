@@ -10,11 +10,7 @@ import java.util.concurrent.TimeUnit;
 public final class ApiClient {
 
     private static ApiClient instance;
-    private final FoodApiService foodApiService;
-    private final CartApiService cartApiService;
-    private final OrderApiService orderApiService;
     private final UserApiService userApiService;
-    private final PaymentApiService paymentApiService;
     private final AuthApiService authApiService;
     private final RoomCyApi roomCyApi;
 
@@ -51,11 +47,7 @@ public final class ApiClient {
                 .addConverterFactory(GsonConverterFactory.create())
                 .build();
 
-        foodApiService    = retrofit.create(FoodApiService.class);
-        cartApiService    = retrofit.create(CartApiService.class);
-        orderApiService   = retrofit.create(OrderApiService.class);
         userApiService    = retrofit.create(UserApiService.class);
-        paymentApiService = retrofit.create(PaymentApiService.class);
         roomCyApi         = retrofit.create(RoomCyApi.class);
     }
 
@@ -69,11 +61,7 @@ public final class ApiClient {
         instance = null;
     }
 
-    public FoodApiService getFoodApi()       { return foodApiService; }
-    public CartApiService getCartApi()       { return cartApiService; }
-    public OrderApiService getOrderApi()     { return orderApiService; }
     public UserApiService getUserApi()       { return userApiService; }
-    public PaymentApiService getPaymentApi() { return paymentApiService; }
     public AuthApiService getAuthApi()       { return authApiService; }
     public RoomCyApi getRoomCyApi()          { return roomCyApi; }
 }

@@ -1,6 +1,5 @@
 import type { ExecutionContext } from '@nestjs/common';
 import type { User } from '../src/generated/prisma/client';
-import type { FoodRow } from '../src/fooditems/food.mapper';
 
 /** User giả dùng chung cho các test (chỉ các trường service đọc tới). */
 export function makeUser(over: Partial<User> = {}): User {
@@ -34,15 +33,4 @@ export async function statusOf(p: Promise<unknown> | (() => unknown)): Promise<n
     if (s === undefined) throw e;
     return s;
   }
-}
-
-/** Dòng kết quả FOOD_SELECT giả. */
-export function foodRow(over: Partial<FoodRow> = {}): FoodRow {
-  return {
-    food_item_id: 3n, name: 'Com suon', description: null, sold_amount: 12, available: true, price: '45000',
-    image_url: null, category_id: 1n, category_name: 'Com',
-    restaurant_id: 1n, restaurant_name: 'Quan A', restaurant_image: null,
-    restaurant_address: 'Thu Duc', latitude: '10.87', longitude: '106.8',
-    ...over,
-  };
 }

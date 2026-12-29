@@ -5,7 +5,6 @@ import { CurrentDbUser } from '../auth/current-db-user.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthedRequest } from '../auth/supabase-auth.guard';
 import type { AuthUser } from '../auth/supabase-auth.service';
-import { Roles } from '../auth/roles.guard';
 import { toUserInfo, UsersService } from './users.service';
 import { ApiDoc, EX } from '../common/api-docs';
 
@@ -41,12 +40,5 @@ export class UsersController {
   @Get('me')
   me(@CurrentDbUser() user: User) {
     return toUserInfo(user);
-  }
-
-  @ApiDoc('Owner: id quán của mình', { res: { restaurantId: 1 } })
-  @Roles('Owner', 'Admin')
-  @Get('ownedrestaurant')
-  ownedRestaurant(@CurrentDbUser() user: User) {
-    return this.users.ownedRestaurant(user);
   }
 }

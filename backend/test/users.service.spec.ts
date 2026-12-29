@@ -77,13 +77,3 @@ describe('UsersService.register', () => {
     expect(tx.restaurants.create).not.toHaveBeenCalled();
   });
 });
-
-describe('UsersService ownedRestaurant', () => {
-  it('ownedRestaurant: chưa có quán → 404, có quán → restaurantId', async () => {
-    const { svc, prisma } = setup();
-    prisma.restaurants.findUnique.mockResolvedValueOnce(null);
-    expect(await statusOf(svc.ownedRestaurant(makeUser({ role: 'Owner' })))).toBe(404);
-    prisma.restaurants.findUnique.mockResolvedValueOnce({ restaurant_id: 7n });
-    await expect(svc.ownedRestaurant(makeUser({ role: 'Owner' }))).resolves.toEqual({ restaurantId: 7 });
-  });
-});
