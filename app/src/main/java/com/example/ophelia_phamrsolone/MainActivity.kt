@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -88,6 +89,8 @@ class MainActivity : ComponentActivity() {
             toast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
             reset(Screen.AUTH)
         }
+        // Vẽ tràn viền trên mọi bản Android để Compose nhận được vùng bàn phím (isImeVisible, imePadding).
+        enableEdgeToEdge()
         setContent { CrypterTheme { App() } }
 
         if (TokenManager.getInstance().refreshToken != null) {
@@ -105,10 +108,13 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun App() {
         BackHandler(enabled = stack.size > 1) { back() }
-        val showBar = signedIn && route.screen != Screen.AUTH && route.screen != Screen.REGISTER
+        // Ẩn thanh điều hướng khi bàn phím mở để form còn đủ chỗ hiển thị ô nhập và nút Lưu.
+        val showBar = signedIn && route.screen != Screen.AUTH && route.screen != Screen.REGISTER &&
+            !WindowInsets.isImeVisible
         // Chỉ chừa khoảng cho thanh trạng thái phía trên. Phía dưới để thanh điều hướng kéo nền xanh sát mép màn hình;
         // khi không có thanh điều hướng thì nội dung tự chừa chỗ cho vạch vuốt của hệ thống.
         Column(
